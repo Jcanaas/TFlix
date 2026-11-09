@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "campos": {
+    "nombre": {
+      "valor": "TFlix",
+      "origen": "usuario",
+      "ts": 1794246134
+    },
+    "ubicacion": {
+      "valor": "/home/jcanas/Documentos/GitHub/TFlix",
+      "origen": "usuario",
+      "ts": 1794246134
+    },
+    "elevator": {
+      "valor": "Es un buscador y reproductor de torrents  para usuarios neofitos en la informatica(user friendly)",
+      "origen": "usuario",
+      "ts": 1794246328
+    },
+    "idiomas": {
+      "valor": [
+        "Basicos (Español, portugues, frances, ingles)"
+      ],
+      "origen": "usuario",
+      "ts": 1794246456
+    },
+    "escala_usuarios": {
+      "valor": "decenas",
+      "origen": "usuario",
+      "ts": 1794246460
+    },
+    "usuarios": {
+      "valor": "Usuarios que no quieren complicarse mucho para buscar torrents",
+      "origen": "usuario",
+      "ts": 1794246481
+    },
+    "mvp": {
+      "valor": [
+        "Tener un usuario, poner reseñas a las pelis compartir con otros usuairos, tener favoritos.",
+        "Ver un catalogo de pelis con una api de TMBD.",
+        "Los proveedores de torrents específicos en español.",
+        "stream_proxy.py (proxy con Range).",
+        "Descubrir contenido. Ver qué hay en tendencia y buscar un título por nombre. Es lo mínimo para empezar a usarla, y vale para películas y series.",
+        "Ver el detalle de un título. Ver el póster, la sinopsis y el año. Para una serie, elegir además temporada y episodio.",
+        "Encontrar fuentes para verlo. Que el usuario obtenga una lista de opciones de reproducción para el título (o episodio) elegido, ordenada por calidad, con las fuentes en castellano primero.",
+        "Reproducir en streaming. Pulsar una fuente y ver el vídeo sin esperar a descargarlo entero. Aquí se necesita feedback de progreso, porque la espera inicial puede pasar de un minuto.",
+        "Controlar la reproducción. Poder parar y cerrar sin dejar la descarga corriendo en segundo plano.",
+        "Manejar errores de forma comprensible. Avisar si falta la clave del catálogo, si no hay fuentes o si el streaming no arranca."
+      ],
+      "origen": "usuario",
+      "ts": 1794247046
+    },
+    "hecho_cuando": {
+      "valor": [
+        "Cuando todas estas funciones tienen sus test y yo considero que funcioan correctamente con la presentacion correcta"
+      ],
+      "origen": "usuario",
+      "ts": 1794246679
+    },
+    "tipo": {
+      "valor": "web",
+      "origen": "usuario",
+      "ts": 1794246689
+    },
+    "datos": {
+      "valor": "Los usuarios, las reseñas los favoritos, los amigos,  los torrents que has visto",
+      "origen": "usuario",
+      "ts": 1794246763
+    },
+    "auth": {
+      "valor": "usuario/contraseña",
+      "origen": "usuario",
+      "ts": 1794246791
+    },
+    "integraciones": {
+      "valor": "TMDB",
+      "origen": "usuario",
+      "ts": 1794246798
+    },
+    "pagos": {
+      "valor": "no",
+      "origen": "usuario",
+      "ts": 1794246802
+    },
+    "lenguaje": {
+      "valor": "laravel",
+      "origen": "usuario",
+      "ts": 1794246813
+    },
+    "version": {
+      "valor": "ultima disponible",
+      "origen": "usuario",
+      "ts": 1794246819
+    },
+    "framework": {
+      "valor": "react native, react, react electron",
+      "origen": "usuario",
+      "ts": 1794246851
+    },
+    "paquetes": {
+      "valor": "npm php y los que haga falta",
+      "origen": "usuario",
+      "ts": 1794246861
+    },
+    "tiene_ui": {
+      "valor": "sí",
+      "origen": "usuario",
+      "ts": 1794246878
+    },
+    "nivel_tests": {
+      "valor": "amplio",
+      "origen": "usuario",
+      "ts": 1794246884
+    },
+    "ci": {
+      "valor": "GitHub Actions",
+      "origen": "usuario",
+      "ts": 1794246893
+    },
+    "despliegue": {
+      "valor": "VPS",
+      "origen": "usuario",
+      "ts": 1794246903
+    },
+    "presupuesto": {
+      "valor": "gratis",
+      "origen": "usuario",
+      "ts": 1794246923
+    },
+    "problema": {
+      "valor": "Ver torent sin complicaciones",
+      "origen": "usuario",
+      "ts": 1794246976
+    },
+    "contexto_uso": {
+      "valor": "ambos",
+      "origen": "usuario",
+      "ts": 1794246982
+    },
+    "fuera_de_alcance": {
+      "valor": [
+        "Cosas no importante"
+      ],
+      "origen": "usuario",
+      "ts": 1794246997
+    },
+    "ejecucion": {
+      "valor": "servidor propio",
+      "origen": "usuario",
+      "ts": 1794247003
+    },
+    "persistencia": {
+      "valor": "Postgres",
+      "origen": "usuario",
+      "ts": 1794247013
+    },
+    "datos_personales": {
+      "valor": "no",
+      "origen": "usuario",
+      "ts": 1794247017
+    },
+    "roles": {
+      "valor": [
+        "Administrador",
+        "Usuario"
+      ],
+      "origen": "usuario",
+      "ts": 1794247033
+    },
+    "tests": {
+      "valor": "A elecion para dev pero isntalar Sentry",
+      "origen": "usuario",
+      "ts": 1794247094
+    },
+    "lint": {
+      "valor": "A eleccion",
+      "origen": "usuario",
+      "ts": 1794247098
+    },
+    "formato": {
+      "valor": "No se que es",
+      "origen": "usuario",
+      "ts": 1794247104
+    },
+    "accesibilidad": {
+      "valor": "AA mínimo",
+      "origen": "usuario",
+      "ts": 1794247129
+    },
+    "responsive": {
+      "valor": "sí",
+      "origen": "usuario",
+      "ts": 1794247134
+    },
+    "licencia": {
+      "valor": "privada",
+      "origen": "usuario",
+      "ts": 1794247142
+    },
+    "design_system": {
+      "valor": "crear propio",
+      "origen": "usuario",
+      "ts": 1794247155
+    },
+    "tema": {
+      "valor": "ambos",
+      "origen": "usuario",
+      "ts": 1794247164
+    },
+    "estilo": {
+      "valor": "Netflix clone negro verde",
+      "origen": "usuario",
+      "ts": 1794247211
+    },
+    "autonomia": {
+      "valor": "equilibrado",
+      "origen": "usuario",
+      "ts": 1794247226
+    },
+    "idioma_codigo": {
+      "valor": "Castellano",
+      "origen": "usuario",
+      "ts": 1794247233
+    }
+  },
+  "resueltas": {},
+  "fase": "entrevista",
+  "aprobada": 1794247244
+}
