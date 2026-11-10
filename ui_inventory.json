@@ -1,3 +1,14 @@
 {
-  "componentes": []
+  "componentes": [
+    {"nombre": "Cabecera", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Marca y enlace a la presentación de TFlix"},
+    {"nombre": "Portada", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Presentación principal con enlace y composición decorativa"},
+    {"nombre": "Tarjeta de ventaja", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Bloque informativo reutilizado en la presentación"},
+    {"nombre": "Pie", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Cierre con marca y mensaje"},
+    {"nombre": "Comunidad", "archivo": "backend/resources/js/comunidad.jsx", "descripcion": "Acceso, reseñas y favoritos de la comunidad"},
+    {"nombre": "Catálogo", "archivo": "backend/resources/js/catalogo.jsx", "descripcion": "Películas populares, estados y paginación"},
+    {"nombre": "Detalle de catálogo", "archivo": "backend/resources/js/catalogo.jsx", "descripcion": "Detalle de película o serie y selección de temporada y episodio"},
+    {"nombre": "Fuentes", "archivo": "backend/resources/js/catalogo.jsx", "descripcion": "Búsqueda de fuentes del título o episodio seleccionado con estado de proveedores y etiquetas aproximadas"},
+    {"nombre": "Reproducción", "archivo": "backend/resources/js/catalogo.jsx", "descripcion": "Preparación, selección de vídeo, controles nativos de reproducción y parada que detiene el vídeo y la descarga"},
+    {"nombre": "Créditos", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Atribución de datos e imágenes de TMDB"}
+  ]
 }

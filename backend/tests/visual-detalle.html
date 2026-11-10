@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobación visual del detalle</title></head>
+<body>
+<main class="seccion"><h1>Películas y series</h1><div id="aplicacion-catalogo"></div></main>
+<script type="module">
+const solicitar = window.fetch.bind(window);
+const manifiesto = await (await solicitar('/backend/public/build/manifest.json')).json();
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = '/backend/public/build/' + manifiesto['resources/css/app.css'].file;
+document.head.append(css);
+window.fetch = async (url, opciones) => {
+    if (String(url).startsWith('/catalogo/peliculas')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 1, peliculas: [{id: 42, titulo: 'Una serie de ejemplo', poster: null, fecha_estreno: '2024-01-01', tipo: 'serie'}]});
+    if (String(url).startsWith('/catalogo/fuentes')) return Response.json({fuentes: [{proveedor: 'lat-team', id: '1', referencia: 'referencia-de-prueba', nombre: 'Serie Castellano 1080p', idioma: 'castellano', calidad: '1080p', tamano: 1000, semillas: 3}, {proveedor: 'torrenteros', id: '2', nombre: 'Serie 720p', idioma: 'desconocido', calidad: '720p', tamano: null, semillas: null}], proveedores: [{nombre: 'lat-team', estado: 'ok'}, {nombre: 'torrenteros', estado: 'ok'}]});
+    if (String(url) === '/comunidad/csrf') return Response.json({csrf_token: 'token-de-prueba'});
+    if (String(url) === '/reproducciones') return Response.json({id: 'id-de-prueba', estado: 'preparando'});
+    if (String(url) === '/reproducciones/id-de-prueba') return Response.json({estado: 'preparando', progreso: 0.12, descargados: 12582912, velocidad: 500000, pares: 3, videos: []});
+    if (String(url).includes('/temporadas/')) return Response.json({numero: 1, episodios: [{numero: 1, nombre: 'El comienzo'}, {numero: 2, nombre: null}]});
+    if (String(url).startsWith('/catalogo/detalle/')) return Response.json({tipo: 'serie', id: 42, titulo: 'Una serie de ejemplo', poster: null, sinopsis: 'Una historia de ejemplo para comprobar la presentación del detalle.', fecha_estreno: '2024-01-01', temporadas: [{numero: 1, nombre: 'Temporada 1'}, {numero: 2, nombre: null}]});
+    return solicitar(url, opciones);
+};
+const observador = new MutationObserver(() => {
+    const boton = document.querySelector('[aria-label="Ver detalle de Una serie de ejemplo"]');
+    if (boton && !boton.closest('[hidden]')) boton.click();
+    const selects = document.querySelectorAll('.catalogo-detalle-seleccion select');
+    if (selects.length && !selects[0].value) { selects[0].value = '1'; selects[0].dispatchEvent(new Event('change', {bubbles: true})); }
+    if (selects.length > 1 && !selects[1].value) { selects[1].value = '1'; selects[1].dispatchEvent(new Event('change', {bubbles: true})); }
+    const buscar = [...document.querySelectorAll('.catalogo-fuentes button')].find((elemento) => elemento.textContent === 'Buscar fuentes' && !elemento.disabled);
+    if (buscar && !document.querySelector('.catalogo-fuentes-lista')) buscar.click();
+    const reproducir = [...document.querySelectorAll('.catalogo-fuentes button')].find((elemento) => elemento.textContent === 'Reproducir');
+    if (reproducir && !document.querySelector('.catalogo-reproduccion')) { reproducir.click(); return; }
+    const seccion = document.querySelector('.catalogo-reproduccion');
+    const parar = seccion && [...seccion.querySelectorAll('button')].find((elemento) => elemento.textContent === 'Parar la reproducción');
+    if (parar && !seccion.textContent.includes('Reproducción detenida')) { parar.click(); return; }
+    if (seccion && seccion.textContent.includes('Reproducción detenida')) observador.disconnect();
+});
+observador.observe(document.getElementById('aplicacion-catalogo'), {childList: true, subtree: true});
+const script = document.createElement('script');
+script.type = 'module';
+script.src = '/backend/public/build/' + manifiesto['resources/js/app.js'].file;
+document.body.append(script);
+</script>
+</body>
+</html>

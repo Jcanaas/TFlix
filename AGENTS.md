@@ -2,7 +2,7 @@
 Es un buscador y reproductor de torrents  para usuarios neofitos en la informatica(user friendly)
 
 ## Comandos
-- Comprobar todo (obligatorio antes de dar algo por terminado): `python3 scripts/check_tokens.py`
+- Comprobar todo (obligatorio antes de dar algo por terminado): `python3 scripts/comprobar.py`
 
 ## Stack
 laravel ultima disponible, framework: react native, react, react electron, paquetes: npm php y los que haga falta. Tests: A elecion para dev pero isntalar Sentry · lint: A eleccion · formato: No se que es.
