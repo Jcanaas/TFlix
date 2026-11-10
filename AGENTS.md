@@ -3,6 +3,7 @@ Es un buscador y reproductor de torrents  para usuarios neofitos en la informati
 
 ## Comandos
 - Comprobar todo (obligatorio antes de dar algo por terminado): `python3 scripts/comprobar.py`
+- Arranque rápido local: `scripts/arrancar_tflix.sh arrancar` (estado/parar/reiniciar disponibles)
 
 ## Stack
 laravel ultima disponible, framework: react native, react, react electron, paquetes: npm php y los que haga falta. Tests: A elecion para dev pero isntalar Sentry · lint: A eleccion · formato: No se que es.
