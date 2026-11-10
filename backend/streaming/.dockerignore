@@ -1,0 +1,8 @@
+node_modules
+motor.test.js
+pruebas
+README.md
+.gitignore
+.dockerignore
+env.motor.ejemplo
+.env.motor
