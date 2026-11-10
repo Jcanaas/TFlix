@@ -1,0 +1,15 @@
+# Catálogo de películas
+
+Configura `TMDB_API_KEY` en el `.env` del servidor con una clave API v3 de TMDB. Si se usa configuración en caché, actualízala después de cambiar la clave. La ruta ya está incluida en `routes/web.php`.
+
+`GET /catalogo/peliculas?pagina=1` devuelve JSON con `pagina`, `total_paginas`, `total_resultados` y `peliculas`. Cada película contiene `id`, `titulo`, `sinopsis`, `fecha_estreno` y `poster`; los tres últimos pueden ser nulos. `poster` es la ruta relativa facilitada por TMDB, no una URL completa. La página es opcional (por defecto 1), entera y entre 1 y 500 inclusive. Una página inválida devuelve 422, la ausencia de clave 503 y un fallo de conexión, respuesta de error o datos inválidos de TMDB 502; estos errores contienen `error` con un mensaje genérico.
+
+`GET /catalogo/tendencias?pagina=1` consulta las tendencias diarias de TMDB y `GET /catalogo/buscar?consulta=nombre&pagina=1` busca películas y series por nombre. La consulta es obligatoria, no puede estar vacía y admite hasta 255 caracteres; se eliminan los espacios iniciales y finales. La página sigue las mismas reglas que para películas. Ambas rutas devuelven `pagina`, `total_paginas`, `total_resultados` y `resultados`; cada resultado contiene `id` entero, `tipo` (`pelicula` o `serie`), `titulo`, `poster` y `fecha_estreno`. Los dos últimos pueden ser nulos; `poster` es una ruta relativa y la fecha puede estar vacía. Las respuestas de error usan exclusivamente `error` con los mismos códigos 422, 503 y 502 descritos arriba.
+
+Se consultan `/3/trending/all/day` y `/3/search/multi` en español de España, sujetos a disponibilidad de traducciones y resultados de TMDB. Se excluyen las personas de los resultados, pero los totales y la paginación son los originales de TMDB e incluyen personas: una página puede quedar vacía. El total de páginas comunicado por TMDB puede superar las 500 páginas accesibles.
+
+## Detalle y episodios
+
+`GET /catalogo/detalle/{tipo}/{id}` admite `tipo` igual a `pelicula` o `serie` y un identificador entero positivo. Devuelve `tipo`, `id`, `titulo`, `poster`, `sinopsis`, `fecha_estreno` y `temporadas`, una lista de objetos `{numero, nombre}` vacía para películas. `GET /catalogo/detalle/serie/{id}/temporadas/{numero}` devuelve `{numero, episodios: [{numero, nombre}]}`. El número de temporada es un entero no negativo: el 0 representa especiales. Los números deben escribirse en decimal sin ceros iniciales.
+
+El póster es una ruta relativa; póster, sinopsis, fecha y nombres de temporadas y episodios pueden ser `null`. Las listas ausentes o nulas se devuelven vacías. TMDB puede devolver fechas o textos vacíos. Se consultan `/3/movie/{id}`, `/3/tv/{id}` y `/3/tv/{id}/season/{numero}` en `es-ES`, con límites de conexión de 5 segundos y total de 10 segundos. Parámetros inválidos devuelven 422, clave no configurada 503, recursos no encontrados en TMDB 404 y errores de conexión, del proveedor o datos malformados 502. Las respuestas de error contienen únicamente `error`, sin credenciales ni detalles del proveedor.
