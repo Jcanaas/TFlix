@@ -4,11 +4,14 @@
       "id": "tflix",
       "nombre": "TFlix completo",
       "directorio": ".",
+      "comando": "TFLIX_LARAVEL_PORT=8001 scripts/arrancar_tflix.sh arrancar",
       "arrancar": "TFLIX_LARAVEL_PORT=8001 scripts/arrancar_tflix.sh arrancar",
       "parar": "scripts/arrancar_tflix.sh parar",
       "estado": "TFLIX_LARAVEL_PORT=8001 scripts/arrancar_tflix.sh estado",
       "descripcion": "Laravel, Vite y motor de streaming aislado"
     }
   ],
-  "ocultos": []
+  "ocultos": [
+    "web-backend"
+  ]
 }
