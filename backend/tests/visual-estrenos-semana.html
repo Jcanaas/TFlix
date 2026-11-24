@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobación de «Sale esta semana»</title></head>
+<body>
+<main><div id="aplicacion-catalogo"></div></main>
+<script type="module">
+// Servir con los recursos compilados en /backend/public/build/. No usa cuentas reales ni TMDB.
+const base = '/backend/public/build/';
+const manifiesto = await (await fetch(`${base}manifest.json`)).json();
+const css = document.createElement('link');
+css.rel = 'stylesheet'; css.href = base + manifiesto['resources/css/app.css'].file;
+document.head.append(css);
+localStorage.setItem('tflix.bienvenida', 'true');
+localStorage.setItem('tflix.milista', JSON.stringify([
+    { id: '1396', tipo: 'serie', catalogo: 'tmdb', titulo: 'Breaking Bad', poster: '/ggFHVNu6YYI5L9pCfOacjizRGt.jpg', fecha_estreno: '2008-01-20' },
+]));
+localStorage.setItem('tflix.progreso', JSON.stringify({
+    'tmdb-serie-1399': { item: { id: '1399', tipo: 'serie', catalogo: 'tmdb', titulo: 'Juego de tronos', poster: '/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg', fecha_estreno: '2011-04-17' }, temporada: '1', episodio: '2', tiempo: 300, duracion: 3000, actualizado: Date.now() },
+}));
+const modo = new URLSearchParams(location.search).get('modo');
+const titulos = [
+    { id: 157336, tipo: 'pelicula', titulo: 'Interstellar', poster: '/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg' },
+    { id: 77, tipo: 'pelicula', titulo: 'Memento', poster: null },
+    { id: 603, tipo: 'pelicula', titulo: 'Matrix', poster: '/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg' },
+];
+const pagina = { pagina: 1, total_paginas: 1, total_resultados: titulos.length };
+const estrenos = [
+    { id: 157336, tipo: 'pelicula', catalogo: 'tmdb', titulo: 'Interstellar', poster: '/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg', fecha_estreno: '2026-11-25', etiqueta: 'Estreno · Mañana' },
+    { id: 1399, tipo: 'serie', catalogo: 'tmdb', titulo: 'Juego de tronos', poster: '/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg', fecha_estreno: '2026-11-26', etiqueta: 'T2 E5 · Jueves 26 nov' },
+    { id: 1396, tipo: 'serie', catalogo: 'tmdb', titulo: 'Breaking Bad', poster: '/ggFHVNu6YYI5L9pCfOacjizRGt.jpg', fecha_estreno: '2026-11-28', etiqueta: 'T5 E3 · Sábado 28 nov' },
+    { id: 603, tipo: 'pelicula', catalogo: 'tmdb', titulo: 'Matrix', poster: null, fecha_estreno: '2026-11-29', etiqueta: 'Estreno · Domingo 29 nov' },
+];
+window.fetch = async (url) => {
+    const destino = String(url);
+    const ruta = destino.split('?')[0];
+    if (ruta === '/comunidad/usuario') return Response.json({ usuario: null });
+    if (ruta === '/comunidad/listas') return Response.json({ listas: [] });
+    if (ruta === '/comunidad/vistos') return Response.json({ vistos: [] });
+    if (ruta === '/catalogo/estrenos-semana') {
+        document.body.dataset.series = new URL(destino, location.origin).searchParams.get('series') || '';
+        document.body.dataset.peticiones = String(Number(document.body.dataset.peticiones || 0) + 1);
+        if (modo === 'lento') await new Promise((ok) => setTimeout(ok, 1500));
+        if (modo === 'error') return Response.json({}, { status: 502 });
+        return Response.json({ ...pagina, resultados: modo === 'vacio' ? [] : estrenos });
+    }
+    if (ruta === '/catalogo/peliculas') return Response.json({ ...pagina, peliculas: [titulos[0]] });
+    if (ruta === '/catalogo/tendencias') return Response.json({ ...pagina, resultados: titulos.slice(1) });
+    if (ruta.startsWith('/catalogo/detalle/')) return Response.json({ ...titulos[0], temporadas: [] });
+    return Response.json({ csrf_token: 'prueba', actividad: [], resultados: [], resenas: [], ...pagina });
+};
+await import(base + manifiesto['resources/js/app.js'].file);
+</script></body></html>

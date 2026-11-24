@@ -47,6 +47,28 @@ class CatalogoTest extends TestCase
         Http::assertSent(fn (Request $peticion) => $peticion['page'] === 1);
     }
 
+    public function test_los_filtros_se_envian_al_endpoint_de_descubrimiento(): void
+    {
+        Http::fake(['api.themoviedb.org/3/discover/movie?*' => Http::response([
+            'page' => 3, 'total_pages' => 4, 'total_results' => 1, 'results' => [['id' => 42, 'title' => 'Acción']],
+        ])]);
+
+        $this->getJson('/catalogo/peliculas?pagina=3&genero=28&anio=2024&nota=7.5')->assertOk()
+            ->assertJsonPath('peliculas.0.titulo', 'Acción')->assertJsonPath('pagina', 3);
+        Http::assertSent(fn (Request $peticion) => str_contains($peticion->url(), '/discover/movie?')
+            && $peticion['page'] === 3 && $peticion['with_genres'] === 28
+            && $peticion['primary_release_year'] === 2024 && $peticion['vote_average.gte'] === 7.5);
+    }
+
+    public function test_rechaza_filtros_no_validos_antes_de_consultar_tmdb(): void
+    {
+        Http::fake();
+        foreach (['genero[]=28', 'genero=0', 'anio=1800', 'anio=3000', 'nota[]=8', 'nota=-1', 'nota=11'] as $consulta) {
+            $this->getJson('/catalogo/peliculas?'.$consulta)->assertUnprocessable();
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_acepta_ultima_pagina_y_lista_vacia(): void
     {
         Http::fake(['*' => Http::response(['page' => 500, 'total_pages' => 500, 'total_results' => 0, 'results' => []])]);

@@ -20,6 +20,16 @@ window.fetch = async (url, opciones) => {
     if (String(url).startsWith('/catalogo/detalle/')) return Response.json({tipo: 'serie', id: 42, titulo: 'Una serie de ejemplo', poster: null, sinopsis: 'Una historia de ejemplo para comprobar la presentación del detalle.', fecha_estreno: '2024-01-01', temporadas: [{numero: 1, nombre: 'Temporada 1'}, {numero: 2, nombre: null}]});
     return solicitar(url, opciones);
 };
+class EventSourcePrueba extends EventTarget {
+    static CLOSED = 2;
+    readyState = 1;
+    constructor() {
+        super();
+        setTimeout(() => this.dispatchEvent(new MessageEvent('progress', {data: JSON.stringify({progress: 0.12, downloaded: 12582912, speed: 500000, peers: 3, elapsed: 1})})), 0);
+    }
+    close() { this.readyState = EventSourcePrueba.CLOSED; }
+}
+window.EventSource = EventSourcePrueba;
 const observador = new MutationObserver(() => {
     const boton = document.querySelector('[aria-label="Ver detalle de Una serie de ejemplo"]');
     if (boton && !boton.closest('[hidden]')) boton.click();

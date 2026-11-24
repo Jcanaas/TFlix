@@ -20,7 +20,12 @@ class CatalogoController extends Controller
         return $this->consultarCatalogo($peticion, true);
     }
 
-    private function consultarCatalogo(Request $peticion, bool $busqueda): JsonResponse
+    public function buscarPersonas(Request $peticion): JsonResponse
+    {
+        return $this->consultarCatalogo($peticion, true, personas: true);
+    }
+
+    private function consultarCatalogo(Request $peticion, bool $busqueda, bool $personas = false): JsonResponse
     {
         $reglas = ['pagina' => ['sometimes', 'required', 'integer', 'between:1,500']];
         if ($busqueda) {
@@ -44,9 +49,10 @@ class CatalogoController extends Controller
             $argumentos['query'] = trim($parametros['consulta']);
         }
 
+        $ruta = $personas ? 'search/person' : ($busqueda ? 'search/multi' : 'trending/all/day');
         try {
             $respuesta = Http::acceptJson()->connectTimeout(5)->timeout(10)->get(
-                'https://api.themoviedb.org/3/'.($busqueda ? 'search/multi' : 'trending/all/day'),
+                'https://api.themoviedb.org/3/'.$ruta,
                 $argumentos,
             );
         } catch (ConnectionException $excepcion) {
@@ -66,6 +72,27 @@ class CatalogoController extends Controller
 
         $resultados = [];
         foreach ($datos['results'] as $elemento) {
+            if ($personas) {
+                if (! is_array($elemento) || ! is_int($elemento['id'] ?? null) || $elemento['id'] < 1
+                    || ! is_string($elemento['name'] ?? null) || trim($elemento['name']) === '') {
+                    return response()->json(['error' => 'El catálogo no está disponible temporalmente.'], 502);
+                }
+                $resultados[] = [
+                    'id' => $elemento['id'],
+                    'tipo' => 'persona',
+                    'nombre' => $elemento['name'],
+                    'foto' => is_string($elemento['profile_path'] ?? null) ? $elemento['profile_path'] : null,
+                    'oficio' => match ($elemento['known_for_department'] ?? null) {
+                        'Acting' => 'Reparto',
+                        'Directing' => 'Dirección',
+                        'Writing' => 'Guion',
+                        'Production' => 'Producción',
+                        default => null,
+                    },
+                ];
+
+                continue;
+            }
             if (! is_array($elemento) || ! in_array($elemento['media_type'] ?? null, ['movie', 'tv', 'person'], true)) {
                 return response()->json(['error' => 'El catálogo no está disponible temporalmente.'], 502);
             }
@@ -104,10 +131,13 @@ class CatalogoController extends Controller
     {
         $validacion = Validator::make($peticion->query(), [
             'pagina' => ['sometimes', 'required', 'integer', 'between:1,500'],
+            'genero' => ['sometimes', 'required', 'integer', 'between:1,99999'],
+            'anio' => ['sometimes', 'required', 'integer', 'between:1888,'.(now()->year + 5)],
+            'nota' => ['sometimes', 'required', 'numeric', 'between:0,10'],
         ]);
 
         if ($validacion->fails()) {
-            return response()->json(['error' => 'La página debe ser un entero entre 1 y 500.'], 422);
+            return response()->json(['error' => 'Comprueba la página, el género, el año o la nota mínima.'], 422);
         }
 
         $clave = config('services.tmdb.key');
@@ -115,12 +145,18 @@ class CatalogoController extends Controller
             return response()->json(['error' => 'El catálogo no está configurado.'], 503);
         }
 
+        $consulta = $validacion->validated();
+        $parametros = ['api_key' => $clave, 'language' => 'es-ES', 'page' => (int) ($consulta['pagina'] ?? 1)];
+        $filtros = [];
+        foreach (['genero' => 'with_genres', 'anio' => 'primary_release_year', 'nota' => 'vote_average.gte'] as $filtro => $destino) {
+            if (isset($consulta[$filtro])) {
+                $filtros[$destino] = $filtro === 'nota' ? (float) $consulta[$filtro] : (int) $consulta[$filtro];
+            }
+        }
+        $ruta = $filtros ? 'discover/movie' : 'movie/popular';
+
         try {
-            $respuesta = Http::acceptJson()->connectTimeout(5)->timeout(10)->get('https://api.themoviedb.org/3/movie/popular', [
-                'api_key' => $clave,
-                'language' => 'es-ES',
-                'page' => (int) $peticion->query('pagina', 1),
-            ]);
+            $respuesta = Http::acceptJson()->connectTimeout(5)->timeout(10)->get('https://api.themoviedb.org/3/'.$ruta, $parametros + $filtros);
         } catch (ConnectionException $excepcion) {
             return response()->json(['error' => 'El catálogo no está disponible temporalmente.'], 502);
         }
