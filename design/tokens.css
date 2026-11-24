@@ -1,21 +1,21 @@
 /* Tokens del sistema de diseño (estilo: Netflix clone negro verde; tema: ambos). Todo color, radio o espaciado de la interfaz sale de aquí. */
 
 :root {
-  color-scheme: light;
-  --bg: #FAFCFB;
-  --surface-1: #F3F7F5;
-  --surface-2: #EAF0ED;
-  --surface-3: #DEE8E3;
-  --line: #CAD8D1;
-  --text: #161D1A;
-  --text-2: #43564C;
-  --text-3: #576B61;
-  --accent: #36A16B;
+  color-scheme: dark;
+  --bg: #141514;
+  --surface-1: #1B1D1C;
+  --surface-2: #282A29;
+  --surface-3: #343736;
+  --line: #3B3F3D;
+  --text: #EDEDED;
+  --text-2: #B8B8B8;
+  --text-3: #A1A1A1;
+  --accent: #20DF80;
   --on-accent: #0B0B0F;
-  --ok: #178244;
-  --warn: #8F6819;
-  --danger: #931A24;
-  --info: #1A6B93;
+  --ok: #52E08D;
+  --warn: #E0B152;
+  --danger: #E15662;
+  --info: #52B1E0;
   --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", monospace;
   --fs-xs: 12px;
@@ -33,22 +33,4 @@
   --r: 8px;
   --r-lg: 16px;
   --r-full: 999px;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0F1512;
-  --surface-1: #151E1A;
-  --surface-2: #1D2A24;
-  --surface-3: #283930;
-  --line: #34463D;
-  --text: #EBEFED;
-  --text-2: #AFC0B8;
-  --text-3: #94A89E;
-  --accent: #6ECF9E;
-  --on-accent: #0B0B0F;
-  --ok: #52E08D;
-  --warn: #E0B152;
-  --danger: #E15662;
-  --info: #52B1E0;
 }

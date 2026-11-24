@@ -46,6 +46,31 @@ class DescubrirCatalogoTest extends TestCase
         return [['/catalogo/tendencias', 'trending/all/day'], ['/catalogo/buscar?consulta=El%20ni%C3%B1o%20%E6%9D%B1%E4%BA%AC', 'search/multi']];
     }
 
+    public function test_busca_personas_con_paginacion_independiente_y_sin_exponer_datos_extra(): void
+    {
+        Http::fake(['api.themoviedb.org/3/search/person?*' => Http::response([
+            'page' => 2, 'total_pages' => 3, 'total_results' => 30,
+            'results' => [['id' => 525, 'name' => 'Christopher Nolan', 'profile_path' => '/nolan.jpg', 'known_for_department' => 'Directing', 'known_for' => ['ignorado']],
+                ['id' => 7, 'name' => 'Otra persona']],
+        ])]);
+
+        $this->getJson('/catalogo/buscar/personas?consulta=Nolan&pagina=2')->assertOk()->assertExactJson([
+            'pagina' => 2, 'total_paginas' => 3, 'total_resultados' => 30,
+            'resultados' => [['id' => 525, 'tipo' => 'persona', 'nombre' => 'Christopher Nolan', 'foto' => '/nolan.jpg', 'oficio' => 'Dirección'],
+                ['id' => 7, 'tipo' => 'persona', 'nombre' => 'Otra persona', 'foto' => null, 'oficio' => null]],
+        ])->assertDontSee('clave-de-prueba');
+        Http::assertSent(fn (Request $peticion) => $peticion['query'] === 'Nolan' && $peticion['page'] === 2 && $peticion['language'] === 'es-ES');
+        Http::assertSentCount(1);
+    }
+
+    public function test_busqueda_de_personas_valida_entrada_y_respuesta(): void
+    {
+        Http::fake(['*' => Http::response(['page' => 1, 'total_pages' => 1, 'total_results' => 1, 'results' => [['id' => 525]]])]);
+        $this->getJson('/catalogo/buscar/personas?consulta[]=Nolan')->assertUnprocessable();
+        Http::assertNothingSent();
+        $this->getJson('/catalogo/buscar/personas?consulta=Nolan')->assertStatus(502);
+    }
+
     #[DataProvider('rutas')]
     public function test_pagina_por_defecto_y_campos_ausentes(string $ruta, string $destino): void
     {

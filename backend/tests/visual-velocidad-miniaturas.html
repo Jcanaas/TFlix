@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobación de velocidad y miniaturas</title></head>
+<body>
+<main class="seccion"><h1>Películas y series</h1><div id="aplicacion-catalogo"></div></main>
+<script type="module">
+const solicitar = window.fetch.bind(window);
+window.__minis = [];
+const conCuenta = new URLSearchParams(window.location.search).has('cuenta');
+const marcasCuenta = [];
+const manifiesto = await (await solicitar('/backend/public/build/manifest.json')).json();
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = '/backend/public/build/' + manifiesto['resources/css/app.css'].file;
+document.head.append(css);
+window.fetch = async (url, opciones = {}) => {
+    const ruta = String(url);
+    if (ruta.startsWith('/catalogo/peliculas')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 0, peliculas: []});
+    if (ruta.startsWith('/catalogo/anime?')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 1, resultados: [{id: '12345678', tipo: 'serie', catalogo: 'anime', titulo: 'Una serie de prueba', poster: null, fecha_estreno: '2024'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678/temporadas/1')) return Response.json({numero: 1, episodios: [{numero: 1, nombre: 'El comienzo'}, {numero: 2, nombre: 'El siguiente'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678')) return Response.json({tipo: 'serie', catalogo: 'anime', id: '12345678', titulo: 'Una serie de prueba', poster: null, sinopsis: 'Sinopsis de prueba.', fecha_estreno: '2024', temporadas: [{numero: 1, nombre: 'Temporada 1'}]});
+    if (ruta.startsWith('/catalogo/fuentes')) return Response.json({fuentes: [{proveedor: 'nyaa', id: '1', nombre: 'Una serie de prueba 1080p', idioma: 'desconocido', calidad: '1080p', tamano: 1024, semillas: 4, pack: false, referencia: 'referencia-de-prueba'}], proveedores: [{nombre: 'Torrentio', estado: 'ok'}, {nombre: 'Fuentes adicionales', estado: 'ok'}]});
+    if (ruta.includes('/video/0/miniaturas?ventana=')) {
+        window.__minis.push(ruta);
+        const lienzo = document.createElement('canvas'); lienzo.width = 1920; lienzo.height = 90;
+        const g = lienzo.getContext('2d');
+        for (let i = 0; i < 12; i++) { g.fillStyle = `hsl(${i * 30} 70% 50%)`; g.fillRect(i * 160, 0, 160, 90); }
+        const blob = await new Promise((r) => lienzo.toBlob(r, 'image/jpeg'));
+        return new Response(blob, {status: 200, headers: {'Content-Type': 'image/jpeg'}});
+    }
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/usuario') return Response.json({usuario: conCuenta ? {id: 1, name: 'Usuario de prueba'} : null});
+    if (ruta === '/comunidad/listas') return Response.json({listas: []});
+    if (ruta === '/comunidad/vistos') return Response.json({vistos: []});
+    if (ruta === '/comunidad/vistos/anime-serie-12345678') {
+        marcasCuenta.push({metodo: opciones.method, ...JSON.parse(opciones.body)});
+        return Response.json({visto: opciones.method === 'PUT'});
+    }
+    if (ruta.startsWith('/comunidad/')) return Response.json({resenas: []});
+    if (ruta === '/reproducciones' && opciones.method === 'POST') return Response.json({id: 'id-de-prueba', estado: 'preparando'});
+    if (ruta === '/reproducciones/id-de-prueba' && opciones.method === 'DELETE') return new Response(null, {status: 204});
+    return solicitar(url, opciones);
+};
+class EventSourceFalsa extends EventTarget {
+    static CLOSED = 2;
+    readyState = 1;
+    constructor(url) {
+        super();
+        this.url = url;
+        setTimeout(() => this.dispatchEvent(new MessageEvent('progress', {data: JSON.stringify({progress: 0.25, downloaded: 1024, speed: 128, peers: 3, elapsed: 1})})), 0);
+        setTimeout(() => this.dispatchEvent(new MessageEvent('ready', {data: JSON.stringify({url: '/backend/streaming/pruebas/video.mp4', videos: [{indice: 0, tamano: 207072, tipo: 'video/mp4'}], elapsed: 1})})), 50);
+    }
+    close() { this.readyState = EventSourceFalsa.CLOSED; }
+}
+window.EventSource = EventSourceFalsa;
+let fase = 0;
+const comprobar = () => {
+    const raiz = document.getElementById('aplicacion-catalogo');
+    if (fase === 0) {
+        const salto = [...raiz.querySelectorAll('dialog[open] button')].find((boton) => boton.textContent === 'Saltar guía');
+        if (salto) { salto.click(); return; }
+        if (localStorage.getItem('tflix.bienvenida') !== 'true') return;
+        const anime = [...raiz.querySelectorAll('nav.catalogo-controles button')].find((boton) => boton.textContent === 'Anime');
+        if (anime) { fase++; anime.click(); }
+        return;
+    }
+    if (fase === 1) {
+        const entrada = raiz.querySelector('#catalogo-consulta');
+        const buscar = [...raiz.querySelectorAll('form button')].find((boton) => boton.textContent === 'Buscar');
+        if (entrada && buscar) {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(entrada, 'Una serie de prueba');
+            entrada.dispatchEvent(new Event('input', {bubbles: true}));
+            fase++;
+            buscar.click();
+        }
+        return;
+    }
+    if (fase === 2) {
+        const detalle = raiz.querySelector('[aria-label="Ver detalle de Una serie de prueba"]');
+        if (detalle) { fase++; detalle.click(); }
+        return;
+    }
+    if (fase === 3 || fase === 4) {
+        const selects = raiz.querySelectorAll('.catalogo-detalle-seleccion select');
+        const indice = fase - 3;
+        if (selects[indice]?.querySelector('option[value="1"]')) {
+            if (selects[indice].value !== '1') {
+                selects[indice].value = '1';
+                selects[indice].dispatchEvent(new Event('change', {bubbles: true}));
+            }
+            fase++;
+        }
+        return;
+    }
+    if (fase === 5) {
+        const panel = raiz.querySelector('.fuentes-panel');
+        if (!panel?.textContent.includes('Pocas personas comparten esta fuente')) return;
+        if (panel.querySelector('.fuentes-select option')?.textContent.includes('Buena calidad de imagen') && !panel.querySelector('.fuente-elegida details')?.open) fase++;
+        return;
+    }
+    if (fase === 6) {
+        const reproducir = [...raiz.querySelectorAll('.catalogo-fuentes button')].find((boton) => boton.textContent.trim() === 'Reproducir');
+        if (reproducir) { fase++; reproducir.click(); }
+        return;
+    }
+    const video = raiz.querySelector('.catalogo-reproduccion video');
+    const barra = raiz.querySelector('.controles-barra');
+    if (fase === 7 && video && barra && Number.isFinite(video.duration) && video.duration > 1) {
+        const selector = raiz.querySelector('select.controles-velocidad');
+        if (!selector || selector.options.length !== 6) throw new Error('Falta el selector de velocidad');
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(selector, '1.5');
+        selector.dispatchEvent(new Event('change', {bubbles: true}));
+        fase++;
+        return;
+    }
+    if (fase === 8) {
+        if (video.playbackRate !== 1.5 || localStorage.getItem('tflix.velocidad') !== '1.5') return;
+        const caja = barra.getBoundingClientRect();
+        barra.dispatchEvent(new PointerEvent('pointermove', {bubbles: true, clientX: caja.left + caja.width * 0.5, clientY: caja.top + 2, pointerType: 'mouse'}));
+        fase++;
+        return;
+    }
+    if (fase === 9) {
+        const imagen = raiz.querySelector('.miniatura-imagen');
+        if (!imagen || !imagen.style.backgroundImage.startsWith('url("blob:')) return;
+        if (window.__minis.length !== 1 || !window.__minis[0].endsWith('/miniaturas?ventana=0')) throw new Error('Petición inesperada: ' + window.__minis.join());
+        if (!/^-?\d+px 0(px)?$/.test(imagen.style.backgroundPosition)) throw new Error('Posición: ' + imagen.style.backgroundPosition);
+        if (!raiz.querySelector('.miniatura-tiempo')?.textContent.match(/^\d+:\d\d$/)) throw new Error('Sin tiempo');
+        barra.dispatchEvent(new PointerEvent('pointerout', {bubbles: true, relatedTarget: document.body, pointerType: 'mouse'}));
+        fase++;
+        return;
+    }
+    if (fase === 10 && !raiz.querySelector('.miniatura-barra')) {
+        const resultado = document.createElement('p');
+        resultado.className = 'flujo-verificado';
+        resultado.hidden = true;
+        resultado.textContent = 'VELOCIDAD Y MINIATURAS: correcto';
+        raiz.before(resultado);
+        fase++;
+        clearInterval(reloj);
+    }
+};
+const reloj = setInterval(() => {
+    try { comprobar(); }
+    catch (error) { document.body.dataset.error = error.message; clearInterval(reloj); }
+}, 50);
+setTimeout(() => { if (fase < 11) document.body.dataset.faseIncompleta = fase; clearInterval(reloj); }, 8000);
+const script = document.createElement('script');
+script.type = 'module';
+script.src = '/backend/public/build/' + manifiesto['resources/js/app.js'].file;
+document.body.append(script);
+</script>
+</body>
+</html>

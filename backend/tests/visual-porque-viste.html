@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobación de «Porque viste»</title></head>
+<body>
+<main><div id="aplicacion-catalogo"></div></main>
+<script type="module">
+// Servir con los recursos compilados en /backend/public/build/. No usa cuentas reales.
+const base = '/backend/public/build/';
+const manifiesto = await (await fetch(`${base}manifest.json`)).json();
+const css = document.createElement('link');
+css.rel = 'stylesheet'; css.href = base + manifiesto['resources/css/app.css'].file;
+document.head.append(css);
+localStorage.setItem('tflix.bienvenida', 'true');
+const modo = new URLSearchParams(location.search).get('modo');
+let usuario = modo === 'invitado' ? null : { id: 1, name: 'Cuenta de prueba' };
+const titulos = [
+    [157336, 'Interstellar', '/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg'],
+    [77, 'Memento', null],
+    [603, 'Matrix', '/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg'],
+    [78, 'Blade Runner', '/63N9uy8nd9j7Eog2axPQ8lbr3Wj.jpg'],
+    [62, '2001: Una odisea del espacio', null],
+].map(([id, titulo, poster]) => ({ id, tipo: 'pelicula', titulo, poster }));
+const pagina = { pagina: 1, total_paginas: 1, total_resultados: titulos.length };
+window.fetch = async (url) => {
+    const ruta = String(url).split('?')[0];
+    if (ruta === '/comunidad/usuario') return Response.json({ usuario });
+    if (ruta === '/comunidad/cierre') { usuario = null; return Response.json({}); }
+    if (ruta === '/comunidad/listas') return Response.json({ listas: [] });
+    if (ruta === '/comunidad/vistos') return Response.json({ vistos: [{ clave: 'tmdb-pelicula-27205', marca: '' }] });
+    if (ruta === '/comunidad/porque-viste') {
+        document.body.dataset.peticiones = String(Number(document.body.dataset.peticiones || 0) + 1);
+        if (modo === 'lento') await new Promise((ok) => setTimeout(ok, 1500));
+        if (modo === 'error') return Response.json({}, { status: 502 });
+        return Response.json({ filas: modo === 'vacio' ? [] : [{ origen: 27205, titulo: 'Origen', resultados: titulos }] });
+    }
+    if (ruta === '/catalogo/peliculas') return Response.json({ ...pagina, peliculas: [titulos[0]] });
+    if (ruta === '/catalogo/tendencias') return Response.json({ ...pagina, resultados: titulos.slice(1) });
+    if (ruta.startsWith('/catalogo/detalle/pelicula/')) {
+        const id = Number(ruta.split('/').pop());
+        return Response.json({ ...titulos.find((item) => item.id === id), temporadas: [] });
+    }
+    return Response.json({ csrf_token: 'prueba', actividad: [], resultados: [], resenas: [], ...pagina });
+};
+await import(base + manifiesto['resources/js/app.js'].file);
+</script></body></html>

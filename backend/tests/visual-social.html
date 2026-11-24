@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobación de la pestaña Social</title></head>
+<body>
+<main class="seccion"><h1>Películas y series</h1><div id="aplicacion-catalogo"></div></main>
+<script type="module">
+window.confirm = () => true;
+const solicitar = window.fetch.bind(window);
+window.__minis = [];
+const conCuenta = new URLSearchParams(window.location.search).has('cuenta');
+const marcasCuenta = [];
+const manifiesto = await (await solicitar('/backend/public/build/manifest.json')).json();
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = '/backend/public/build/' + manifiesto['resources/css/app.css'].file;
+document.head.append(css);
+window.fetch = async (url, opciones = {}) => {
+    const ruta = String(url);
+    if (ruta.startsWith('/catalogo/peliculas')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 0, peliculas: []});
+    if (ruta.startsWith('/catalogo/anime?')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 1, resultados: [{id: '12345678', tipo: 'serie', catalogo: 'anime', titulo: 'Una serie de prueba', poster: null, fecha_estreno: '2024'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678/temporadas/1')) return Response.json({numero: 1, episodios: [{numero: 1, nombre: 'El comienzo'}, {numero: 2, nombre: 'El siguiente'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678')) return Response.json({tipo: 'serie', catalogo: 'anime', id: '12345678', titulo: 'Una serie de prueba', poster: null, sinopsis: 'Sinopsis de prueba.', fecha_estreno: '2024', temporadas: [{numero: 1, nombre: 'Temporada 1'}]});
+    if (ruta.startsWith('/catalogo/fuentes')) return Response.json({fuentes: [{proveedor: 'nyaa', id: '1', nombre: 'Una serie de prueba 1080p', idioma: 'desconocido', calidad: '1080p', tamano: 1024, semillas: 4, pack: false, referencia: 'referencia-de-prueba'}], proveedores: [{nombre: 'Torrentio', estado: 'ok'}, {nombre: 'Fuentes adicionales', estado: 'ok'}]});
+    if (ruta.includes('/video/0/miniaturas?ventana=')) {
+        window.__minis.push(ruta);
+        const lienzo = document.createElement('canvas'); lienzo.width = 1920; lienzo.height = 90;
+        const g = lienzo.getContext('2d');
+        for (let i = 0; i < 12; i++) { g.fillStyle = `hsl(${i * 30} 70% 50%)`; g.fillRect(i * 160, 0, 160, 90); }
+        const blob = await new Promise((r) => lienzo.toBlob(r, 'image/jpeg'));
+        return new Response(blob, {status: 200, headers: {'Content-Type': 'image/jpeg'}});
+    }
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    if (ruta === '/comunidad/usuarios/9') return Response.json({perfil: {id: 9, name: 'Ana', estado: null, avatar_url: null, banner_url: null, miembro_desde: '2026-01-01', seguidores: [], siguiendo: [], amigos: [], listas: [], resenas: [], relacion: {propio: false, lo_sigo: false, me_sigue: true}}});
+    if (ruta === '/comunidad/notificaciones') return Response.json({no_leidas: window.__sin_leer ?? 2, notificaciones: [
+        {id: 2, tipo: 'resena', clave: 'tmdb-pelicula-27205', titulo: 'Origen', leida: (window.__leidas || []).includes(2), fecha: '2026-11-24', actor: {id: 8, name: 'Beto', avatar_url: null}},
+        {id: 1, tipo: 'seguidor', clave: null, titulo: null, leida: (window.__leidas || []).includes(1), fecha: '2026-11-23', actor: {id: 9, name: 'Ana', avatar_url: null}}]});
+    if (/^\/comunidad\/notificaciones\/\d+\/leida$/.test(ruta) && opciones.method === 'PATCH') { (window.__leidas ||= []).push(Number(ruta.match(/(\d+)/)[1])); window.__sin_leer = 2 - window.__leidas.length; return Response.json({leida: true}); }
+    if (ruta === '/comunidad/notificaciones/leidas' && opciones.method === 'POST') { window.__todas = true; return Response.json({no_leidas: 0}); }
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    if (ruta === '/comunidad/ajustes/almacenamiento') return Response.json(window.__resto ? {activas: {carpetas: 1, bytes: 4096}, inactivas: {carpetas: 0, bytes: 0}, eliminables: {carpetas: 0, bytes: 0}, minimo_segundos: 600} : {activas: {carpetas: 1, bytes: 4096}, inactivas: {carpetas: 2, bytes: 20480}, eliminables: {carpetas: 1, bytes: 8192}, minimo_segundos: 600});
+    if (ruta === '/comunidad/ajustes/almacenamiento/limpiar' && opciones.method === 'POST') { window.__resto = true; window.__limpiezas = (window.__limpiezas || 0) + 1; return Response.json({borradas: 1, bytes: 8192}); }
+    if (ruta === '/comunidad/listas') return Response.json({listas: []});
+    if (ruta === '/comunidad/vistos') return Response.json({vistos: []});
+    if (ruta === '/comunidad/vistos/anime-serie-12345678') {
+        marcasCuenta.push({metodo: opciones.method, ...JSON.parse(opciones.body)});
+        return Response.json({visto: opciones.method === 'PUT'});
+    }
+    const modo = new URLSearchParams(location.search);
+    const hace = (min) => new Date(Date.now() - min * 60000).toISOString().slice(0, 19).replace('T', ' ');
+    if (ruta === '/comunidad/usuario') return Response.json({usuario: {id: 1, name: 'Admin de prueba', email: 'a@b.c', estado: null, avatar_url: null, banner_alto: null}});
+    if (ruta === '/comunidad/amigos') return Response.json({amigos: modo.has('sinamigos') ? [] : [{id: 5, name: 'Ana', avatar_url: null}, {id: 6, name: 'Beto', avatar_url: null}]});
+    if (ruta === '/comunidad/actividad') return Response.json({actividad: modo.has('sinamigos') || modo.has('vacio') ? [] : [
+        {tipo: 'resena', usuario: {id: 5, name: 'Ana', avatar_url: null}, clave: 'tmdb-pelicula-27205', titulo: 'Origen', poster: '/ejemplo.jpg', puntuacion: 5, texto: 'Obra maestra 10 de 10. Una de esas películas que te obligan a pensar durante días y que merece verse más de una vez con atención al final.', lista: null, fecha: hace(12)},
+        {tipo: 'lista', usuario: {id: 6, name: 'Beto', avatar_url: null}, clave: 'tmdb-serie-1399', titulo: 'Juego de tronos', poster: null, puntuacion: null, texto: null, lista: 'Para ver en pareja', fecha: hace(300)},
+        {tipo: 'resena', usuario: {id: 6, name: 'Beto', avatar_url: null}, clave: 'tmdb-pelicula-155', titulo: 'El caballero oscuro', poster: null, puntuacion: 4, texto: 'Muy buena.', lista: null, fecha: hace(1500)},
+        {tipo: 'lista', usuario: {id: 5, name: 'Ana', avatar_url: null}, clave: 'anime-serie-7442', titulo: 'Ataque a los Titanes', poster: null, puntuacion: null, texto: null, lista: 'Mi lista', fecha: hace(60 * 24 * 4)},
+        {tipo: 'resena', usuario: {id: 5, name: 'Ana', avatar_url: null}, clave: 'tmdb-pelicula-550', titulo: 'El club de la lucha', poster: null, puntuacion: 5, texto: 'Clásico.', lista: null, fecha: hace(60 * 24 * 30)}]});
+    if (ruta === '/comunidad/listas') return Response.json({listas: []});
+    if (ruta === '/comunidad/invitaciones') return Response.json({invitaciones: []});
+    if (ruta.startsWith('/comunidad/')) return Response.json({resenas: []});
+    if (ruta === '/reproducciones' && opciones.method === 'POST') return Response.json({id: 'id-de-prueba', estado: 'preparando'});
+    if (ruta === '/reproducciones/id-de-prueba' && opciones.method === 'DELETE') return new Response(null, {status: 204});
+    return solicitar(url, opciones);
+};
+class EventSourceFalsa extends EventTarget {
+    static CLOSED = 2;
+    readyState = 1;
+    constructor(url) {
+        super();
+        this.url = url;
+        setTimeout(() => this.dispatchEvent(new MessageEvent('progress', {data: JSON.stringify({progress: 0.25, downloaded: 1024, speed: 128, peers: 3, elapsed: 1})})), 0);
+        setTimeout(() => this.dispatchEvent(new MessageEvent('ready', {data: JSON.stringify({url: '/backend/streaming/pruebas/video.mp4', videos: [{indice: 0, tamano: 207072, tipo: 'video/mp4'}], elapsed: 1})})), 50);
+    }
+    close() { this.readyState = EventSourceFalsa.CLOSED; }
+}
+window.EventSource = EventSourceFalsa;
+let fase = 0;
+const modo = new URLSearchParams(location.search);
+const boton = (texto, ambito = document) => [...ambito.querySelectorAll('button')].find((b) => b.textContent.trim() === texto || b.textContent.includes(texto));
+const ok = (texto) => { const r = document.createElement('p'); r.className = 'flujo-verificado'; r.hidden = true; r.textContent = texto; document.body.append(r); fase = 99; clearInterval(reloj); };
+const comprobar = () => {
+    if (fase === 0) {
+        const salto = boton('Saltar guía', document.querySelector('dialog[open]') ?? document.createElement('div'));
+        if (salto) { salto.click(); return; }
+        const social = [...document.querySelectorAll('.catalogo-controles button')].find((b) => b.textContent === 'Social');
+        if (!social) return;
+        if (document.querySelector('.actividad')) throw new Error('La actividad no debe estar en el inicio');
+        fase++; social.click();
+        return;
+    }
+    if (fase === 1) {
+        if (!document.querySelector('.social-contenido')) return;
+        if (modo.has('sinamigos')) { if (!document.querySelector('.social-vacio')?.textContent.includes('Aquí verás a tus amigos')) throw new Error('Vacío sin amigos'); return ok('SOCIAL: sin amigos: correcto'); }
+        if (modo.has('vacio')) { if (!document.querySelector('.social-vacio')?.textContent.includes('Todo tranquilo')) throw new Error('Vacío sin actividad'); return ok('SOCIAL: sin actividad: correcto'); }
+        const grupos = [...document.querySelectorAll('.social-grupo h3')].map((h) => h.textContent);
+        if (grupos.join('|') !== 'Hoy|Ayer|Esta semana|Antes') throw new Error('Grupos: ' + grupos.join('|'));
+        const tarjetas = document.querySelectorAll('.social-tarjeta');
+        if (tarjetas.length !== 5) throw new Error('Tarjetas: ' + tarjetas.length);
+        const primera = tarjetas[0].textContent;
+        if (!primera.includes('Ana ha reseñado') || !primera.includes('hace 12 min') || !primera.includes('Origen') || !primera.includes('Obra maestra')) throw new Error('Primera tarjeta: ' + primera);
+        if (!tarjetas[1].textContent.includes('Beto ha guardado') || !tarjetas[1].textContent.includes('en «Para ver en pareja»') || !tarjetas[1].textContent.includes('hace 5 h')) throw new Error('Segunda: ' + tarjetas[1].textContent);
+        if (!document.querySelector('.social-amigos').textContent.includes('Tus amigos 2')) throw new Error('Amigos: ' + document.querySelector('.social-amigos').textContent);
+        fase++; boton('Reseñas', document.querySelector('.catalogo-tipos')).click();
+        return;
+    }
+    if (fase === 2) {
+        if (document.querySelectorAll('.social-tarjeta').length !== 3) return;
+        if ([...document.querySelectorAll('.social-lista')].length) throw new Error('El filtro debe ocultar las listas');
+        fase++; boton('Listas', document.querySelector('.catalogo-tipos')).click();
+        return;
+    }
+    if (fase === 3) {
+        if (document.querySelectorAll('.social-tarjeta').length !== 2 || document.querySelector('.social-grupo h3').textContent !== 'Hoy') return;
+        fase++; boton('Todo', document.querySelector('.catalogo-tipos')).click();
+        return;
+    }
+    if (fase === 4) {
+        if (document.querySelectorAll('.social-tarjeta').length !== 5) return;
+        if (modo.has('captura')) return ok('SOCIAL (captura): correcto');
+        fase++; boton('Ana', document.querySelector('.social-tarjeta')).click();
+        return;
+    }
+    if (fase === 5) {
+        if (location.pathname !== '/perfil/5') return;
+        ok('SOCIAL: grupos, filtros, tarjetas y enlaces: correcto');
+    }
+};
+const reloj = setInterval(() => {
+    try { comprobar(); }
+    catch (error) { document.body.dataset.error = error.message; clearInterval(reloj); }
+}, 50);
+setTimeout(() => { if (fase !== 99) document.body.dataset.faseIncompleta = fase; clearInterval(reloj); }, 8000);
+const script = document.createElement('script');
+script.type = 'module';
+script.src = '/backend/public/build/' + manifiesto['resources/js/app.js'].file;
+document.body.append(script);
+</script>
+</body>
+</html>

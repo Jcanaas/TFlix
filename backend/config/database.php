@@ -41,7 +41,8 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Reservar la escritura antes de leer evita interbloqueos en los contadores de caché.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

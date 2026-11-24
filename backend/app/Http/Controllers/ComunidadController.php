@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Servicios\Avisos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,7 +47,9 @@ class ComunidadController extends Controller
 
     public function usuario(Request $request): JsonResponse
     {
-        return response()->json(['usuario' => $request->user()]);
+        $usuario = $request->user();
+
+        return response()->json(['usuario' => $usuario === null ? null : [...$usuario->toArray(), 'puede_administrar' => $usuario->esAdmin(), 'rol' => $usuario->rolEfectivo()]]);
     }
 
     public function cierre(Request $request): JsonResponse
@@ -58,12 +61,23 @@ class ComunidadController extends Controller
         return response()->json(['message' => 'Sesión cerrada.']);
     }
 
-    public function resenas(string $pelicula): JsonResponse
+    public function resenas(Request $request, string $pelicula): JsonResponse
     {
+        $yo = $request->user()?->id;
         $resenas = DB::table('resenas')->join('users', 'users.id', '=', 'resenas.user_id')
             ->where('resenas.pelicula_id', $pelicula)
-            ->select('resenas.id', 'resenas.pelicula_id', 'resenas.titulo', 'resenas.puntuacion', 'resenas.texto', 'resenas.created_at', 'resenas.updated_at', 'users.id as usuario_id', 'users.name as usuario_nombre')
-            ->orderByDesc('resenas.updated_at')->orderByDesc('resenas.id')->get();
+            ->select('resenas.id', 'resenas.pelicula_id', 'resenas.spoiler', 'resenas.titulo', 'resenas.puntuacion', 'resenas.texto', 'resenas.created_at', 'resenas.updated_at', 'users.id as usuario_id', 'users.name as usuario_nombre', 'users.avatar')
+            ->orderByDesc('resenas.updated_at')->orderByDesc('resenas.id')->get()
+            ->map(function (object $resena) use ($yo): object {
+                $resena->usuario_avatar = User::urlImagen($resena->avatar);
+                $resena->spoiler = (bool) $resena->spoiler;
+                unset($resena->avatar);
+                $resena->me_gusta = DB::table('me_gusta')->where('resena_id', $resena->id)->count();
+                $resena->yo_me_gusta = $yo !== null && DB::table('me_gusta')->where('resena_id', $resena->id)->where('user_id', $yo)->exists();
+                $resena->comentarios = DB::table('comentarios')->where('resena_id', $resena->id)->count();
+
+                return $resena;
+            });
 
         return response()->json(['resenas' => $resenas]);
     }
@@ -74,11 +88,19 @@ class ComunidadController extends Controller
             'titulo' => ['required', 'string', 'max:255'],
             'puntuacion' => ['required', 'integer', 'between:1,5'],
             'texto' => ['required', 'string', 'max:5000'],
+            'pelicula_titulo' => ['nullable', 'string', 'max:255'],
+            'pelicula_poster' => ['nullable', 'string', 'max:255', 'regex:/^(\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)|https:\/\/media\.kitsu\.(io|app)\/[A-Za-z0-9_.\/-]+)$/i'],
         ]);
+        $esNueva = ! DB::table('resenas')->where('user_id', $request->user()->id)->where('pelicula_id', $pelicula)->exists();
         DB::table('resenas')->upsert([[
             'user_id' => $request->user()->id, 'pelicula_id' => $pelicula,
-            ...$datos, 'created_at' => now(), 'updated_at' => now(),
-        ]], ['user_id', 'pelicula_id'], ['titulo', 'puntuacion', 'texto', 'updated_at']);
+            ...$datos, 'pelicula_titulo' => $datos['pelicula_titulo'] ?? null, 'pelicula_poster' => $datos['pelicula_poster'] ?? null,
+            'created_at' => now(), 'updated_at' => now(),
+        ]], ['user_id', 'pelicula_id'], ['titulo', 'puntuacion', 'texto', 'pelicula_titulo', 'pelicula_poster', 'updated_at']);
+
+        if ($esNueva) {
+            Avisos::resenaNueva($request->user()->id, $pelicula, $datos['pelicula_titulo'] ?? null);
+        }
 
         return response()->json(['resena' => DB::table('resenas')->where('user_id', $request->user()->id)->where('pelicula_id', $pelicula)->first()]);
     }

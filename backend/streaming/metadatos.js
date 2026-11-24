@@ -67,3 +67,29 @@ export function validarTorrent (buffer, trackersPermitidos = []) {
   const pieza = info['piece length']; const piezas = info.pieces
   if (!Number.isSafeInteger(total) || total < 1 || total > 20 * 1024 ** 3 || !Number.isSafeInteger(pieza) || pieza < 16384 || pieza > 4 * 1024 ** 2 || !Buffer.isBuffer(piezas) || piezas.length !== Math.ceil(total / pieza) * 20) throw Error('limites')
 }
+
+export function validarMagnet (magnet, trackersPermitidos = []) {
+  if (typeof magnet !== 'string' || magnet.length > 16384 || !magnet.startsWith('magnet:?')) throw Error('magnet')
+  let url
+  try { url = new URL(magnet) } catch { throw Error('magnet') }
+  if (url.protocol !== 'magnet:' || url.hostname || url.pathname || url.hash) throw Error('magnet')
+  for (const clave of url.searchParams.keys()) if (!['xt', 'dn', 'tr'].includes(clave)) throw Error('magnet')
+  const xt = url.searchParams.getAll('xt')
+  if (xt.length !== 1 || !/^urn:btih:[a-f0-9]{40}$/i.test(xt[0])) throw Error('infohash')
+  const nombre = url.searchParams.getAll('dn')
+  if (nombre.length > 1 || (nombre[0] && (nombre[0].length > 500 || /[\x00-\x1f\x7f]/.test(nombre[0])))) throw Error('nombre')
+  const trackers = url.searchParams.getAll('tr')
+  if (!trackers.length || trackers.length > 20) throw Error('trackers')
+  const permitidos = new Set(trackersPermitidos.map(host => String(host).toLowerCase()))
+  for (const tracker of trackers) {
+    if (tracker.length > 2048) throw Error('tracker')
+    let destino
+    try { destino = new URL(tracker) } catch { throw Error('tracker') }
+    if (!['udp:', 'http:', 'https:', 'ws:', 'wss:'].includes(destino.protocol)
+      || !/^(?=.{1,253}$)[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(destino.hostname)
+      || !permitidos.has(destino.hostname.toLowerCase())
+      || destino.username || destino.password || destino.search || destino.hash
+      || (destino.port && (+destino.port < 1 || +destino.port > 65535))) throw Error('tracker')
+  }
+  return { infoHash: xt[0].slice('urn:btih:'.length).toLowerCase(), trackers }
+}
