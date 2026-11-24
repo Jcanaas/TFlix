@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobación del flujo Torrentio y Kitsu</title></head>
+<body>
+<main class="seccion"><h1>Películas y series</h1><div id="aplicacion-catalogo"></div></main>
+<script type="module">
+const solicitar = window.fetch.bind(window);
+const conCuenta = new URLSearchParams(window.location.search).has('cuenta');
+const marcasCuenta = [];
+const manifiesto = await (await solicitar('/backend/public/build/manifest.json')).json();
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = '/backend/public/build/' + manifiesto['resources/css/app.css'].file;
+document.head.append(css);
+window.fetch = async (url, opciones = {}) => {
+    const ruta = String(url);
+    if (ruta.startsWith('/catalogo/peliculas')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 0, peliculas: []});
+    if (ruta.startsWith('/catalogo/anime?')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 1, resultados: [{id: '12345678', tipo: 'serie', catalogo: 'anime', titulo: 'Una serie de prueba', poster: null, fecha_estreno: '2024'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678/temporadas/1')) return Response.json({numero: 1, episodios: [{numero: 1, nombre: 'El comienzo'}, {numero: 2, nombre: 'El siguiente'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678')) return Response.json({tipo: 'serie', catalogo: 'anime', id: '12345678', titulo: 'Una serie de prueba', poster: null, sinopsis: 'Sinopsis de prueba.', fecha_estreno: '2024', temporadas: [{numero: 1, nombre: 'Temporada 1'}]});
+    if (ruta.startsWith('/catalogo/fuentes')) return Response.json({fuentes: [{proveedor: 'nyaa', id: '1', nombre: 'Una serie de prueba 1080p', idioma: 'desconocido', calidad: '1080p', tamano: 1024, semillas: 4, pack: false, referencia: 'referencia-de-prueba'}], proveedores: [{nombre: 'Torrentio', estado: 'ok'}, {nombre: 'Fuentes adicionales', estado: 'ok'}]});
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/usuario') return Response.json({usuario: conCuenta ? {id: 1, name: 'Usuario de prueba'} : null});
+    if (ruta === '/comunidad/listas') return Response.json({listas: []});
+    if (ruta === '/comunidad/vistos') return Response.json({vistos: []});
+    if (ruta === '/comunidad/vistos/anime-serie-12345678') {
+        marcasCuenta.push({metodo: opciones.method, ...JSON.parse(opciones.body)});
+        return Response.json({visto: opciones.method === 'PUT'});
+    }
+    if (ruta.startsWith('/comunidad/')) return Response.json({resenas: []});
+    if (ruta === '/reproducciones' && opciones.method === 'POST') return Response.json({id: 'id-de-prueba', estado: 'preparando'});
+    if (ruta === '/reproducciones/id-de-prueba' && opciones.method === 'DELETE') return new Response(null, {status: 204});
+    return solicitar(url, opciones);
+};
+class EventSourceFalsa extends EventTarget {
+    static CLOSED = 2;
+    readyState = 1;
+    constructor(url) {
+        super();
+        this.url = url;
+        setTimeout(() => this.dispatchEvent(new MessageEvent('progress', {data: JSON.stringify({progress: 0.25, downloaded: 1024, speed: 128, peers: 3, elapsed: 1})})), 0);
+        setTimeout(() => this.dispatchEvent(new MessageEvent('ready', {data: JSON.stringify({url: '/backend/streaming/pruebas/video.mp4', videos: [{indice: 0, tamano: 207072, tipo: 'video/mp4'}], elapsed: 1})})), 50);
+    }
+    close() { this.readyState = EventSourceFalsa.CLOSED; }
+}
+window.EventSource = EventSourceFalsa;
+let fase = 0;
+const comprobar = () => {
+    const raiz = document.getElementById('aplicacion-catalogo');
+    if (fase === 0) {
+        const salto = [...raiz.querySelectorAll('dialog[open] button')].find((boton) => boton.textContent === 'Saltar guía');
+        if (salto) { salto.click(); return; }
+        if (localStorage.getItem('tflix.bienvenida') !== 'true') return;
+        const anime = [...raiz.querySelectorAll('nav.catalogo-controles button')].find((boton) => boton.textContent === 'Anime');
+        if (anime) { fase++; anime.click(); }
+        return;
+    }
+    if (fase === 1) {
+        const entrada = raiz.querySelector('#catalogo-consulta');
+        const buscar = [...raiz.querySelectorAll('form button')].find((boton) => boton.textContent === 'Buscar');
+        if (entrada && buscar) {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(entrada, 'Una serie de prueba');
+            entrada.dispatchEvent(new Event('input', {bubbles: true}));
+            fase++;
+            buscar.click();
+        }
+        return;
+    }
+    if (fase === 2) {
+        const detalle = raiz.querySelector('[aria-label="Ver detalle de Una serie de prueba"]');
+        if (detalle) { fase++; detalle.click(); }
+        return;
+    }
+    if (fase === 3 || fase === 4) {
+        const selects = raiz.querySelectorAll('.catalogo-detalle-seleccion select');
+        const indice = fase - 3;
+        if (selects[indice]?.querySelector('option[value="1"]')) {
+            if (selects[indice].value !== '1') {
+                selects[indice].value = '1';
+                selects[indice].dispatchEvent(new Event('change', {bubbles: true}));
+            }
+            fase++;
+        }
+        return;
+    }
+    if (fase === 5) {
+        const panel = raiz.querySelector('.fuentes-panel');
+        if (!panel?.textContent.includes('Pocas personas comparten esta fuente')) return;
+        if (panel.querySelector('.fuentes-select option')?.textContent.includes('Buena calidad de imagen') && !panel.querySelector('.fuente-elegida details')?.open) fase++;
+        return;
+    }
+    if (fase === 6) {
+        const reproducir = [...raiz.querySelectorAll('.catalogo-fuentes button')].find((boton) => boton.textContent.trim() === 'Reproducir');
+        if (reproducir) { fase++; reproducir.click(); }
+        return;
+    }
+    const video = raiz.querySelector('.catalogo-reproduccion video');
+    if (fase === 7 && video) {
+        const simularAvance = (segundos) => {
+            Object.defineProperties(video, {
+                duration: { value: 100, configurable: true },
+                currentTime: { value: segundos, configurable: true },
+                muted: { value: true, configurable: true },
+            });
+            video.dispatchEvent(new Event('timeupdate'));
+        };
+        fase++;
+        simularAvance(70);
+        if (!JSON.parse(localStorage.getItem('tflix.progreso'))?.['anime-serie-12345678']) throw new Error('No se guardó el progreso parcial');
+        simularAvance(90);
+        simularAvance(92);
+        return;
+    }
+    if (fase === 8 && raiz.querySelector('.portada-acciones [aria-pressed="true"]')?.textContent.includes('Episodio visto')) {
+        fase++;
+        video.dispatchEvent(new Event('ended'));
+        return;
+    }
+    if (fase === 9 && raiz.querySelector('.siguiente-aviso')?.textContent.includes('El siguiente')) {
+        if (JSON.parse(localStorage.getItem('tflix.progreso'))?.['anime-serie-12345678']) throw new Error('El progreso no se quitó');
+        const vistos = JSON.parse(localStorage.getItem('tflix.vistos')) ?? [];
+        if (conCuenta) {
+            if (vistos.length || marcasCuenta.length !== 1 || marcasCuenta[0].marca !== 'T1E1' || marcasCuenta[0].metodo !== 'PUT') throw new Error('La cuenta no recibió un único PUT del episodio');
+        } else if (marcasCuenta.length || vistos.filter((visto) => visto.clave === 'anime-serie-12345678' && visto.marca === 'T1E1').length !== 1) throw new Error('El episodio no quedó marcado exactamente una vez en el navegador');
+        const resultado = document.createElement('p');
+        resultado.className = 'flujo-verificado';
+        resultado.hidden = true;
+        resultado.textContent = 'KITSU → TORRENTIO → EVENTOS SSE → VÍDEO → VISTO: correcto';
+        raiz.before(resultado);
+        fase++;
+        clearInterval(reloj);
+    }
+};
+const reloj = setInterval(() => {
+    try { comprobar(); }
+    catch (error) { document.body.dataset.error = error.message; clearInterval(reloj); }
+}, 50);
+setTimeout(() => { if (fase < 10) document.body.dataset.faseIncompleta = fase; clearInterval(reloj); }, 8000);
+const script = document.createElement('script');
+script.type = 'module';
+script.src = '/backend/public/build/' + manifiesto['resources/js/app.js'].file;
+document.body.append(script);
+</script>
+</body>
+</html>

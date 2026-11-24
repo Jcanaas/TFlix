@@ -4,18 +4,24 @@ return [
 
     'streaming' => [
         'secret' => env('TFLIX_STREAM_SECRET'),
+        'trackers' => env('TFLIX_STREAM_TRACKER_URLS', 'udp://tracker.opentrackr.org:1337/announce,udp://tracker.demonii.com:1337/announce,udp://tracker.openbittorrent.com:6969/announce,udp://tracker.torrent.eu.org:451/announce,udp://exodus.desync.com:6969/announce,udp://open.stealth.si:80/announce,udp://tracker.dler.org:6969/announce'),
     ],
 
-    'lat_team' => [
-        'token' => env('LAT_TEAM_TOKEN'),
-    ],
+    // Correo(s) del superadmin (separados por comas): designa administradores y la película destacada. Vacío: no hay superadmin.
+    'superadmin_email' => env('TFLIX_SUPERADMIN_EMAIL', ''),
 
-    'torrenteros' => [
-        'token' => env('TORRENTEROS_TOKEN'),
+    'node' => [
+        'binary' => env('NODE_BINARY', 'node'),
     ],
 
     'tmdb' => [
         'key' => env('TMDB_API_KEY'),
+    ],
+
+    'opensubtitles' => [
+        'key' => env('OPENSUBTITLES_API_KEY'),
+        'usuario' => env('OPENSUBTITLES_USERNAME'),
+        'password' => env('OPENSUBTITLES_PASSWORD'),
     ],
 
     /*
