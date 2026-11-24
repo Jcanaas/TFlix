@@ -1,14 +1,159 @@
 {
   "componentes": [
-    {"nombre": "Cabecera", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Marca y enlace a la presentación de TFlix"},
-    {"nombre": "Portada", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Presentación principal con enlace y composición decorativa"},
-    {"nombre": "Tarjeta de ventaja", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Bloque informativo reutilizado en la presentación"},
-    {"nombre": "Pie", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Cierre con marca y mensaje"},
-    {"nombre": "Comunidad", "archivo": "backend/resources/js/comunidad.jsx", "descripcion": "Acceso, reseñas y favoritos de la comunidad"},
-    {"nombre": "Catálogo", "archivo": "backend/resources/js/catalogo.jsx", "descripcion": "Películas populares, estados y paginación"},
-    {"nombre": "Detalle de catálogo", "archivo": "backend/resources/js/catalogo.jsx", "descripcion": "Detalle de película o serie y selección de temporada y episodio"},
-    {"nombre": "Fuentes", "archivo": "backend/resources/js/catalogo.jsx", "descripcion": "Búsqueda de fuentes del título o episodio seleccionado con estado de proveedores y etiquetas aproximadas"},
-    {"nombre": "Reproducción", "archivo": "backend/resources/js/catalogo.jsx", "descripcion": "Preparación, selección de vídeo, controles nativos de reproducción y parada que detiene el vídeo y la descarga"},
-    {"nombre": "Créditos", "archivo": "backend/resources/views/inicio.blade.php", "descripcion": "Atribución de datos e imágenes de TMDB"}
+    {
+      "nombre": "Bienvenida",
+      "archivo": "backend/resources/js/bienvenida.jsx",
+      "descripcion": "Diálogo de primer acceso con tres pasos, navegación por teclado, opción de saltar y preferencia local para no volver a mostrarlo"
+    },
+    {
+      "nombre": "Barra superior",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Marca TFLIX, pestañas (Inicio, Películas, Tendencias, Anime, Mi lista), buscador y perfil (Iniciar sesión o avatar con menú); transparente sobre la portada y sólida al desplazar"
+    },
+    {
+      "nombre": "Portada destacada",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Película destacada a pantalla completa con Reproducir y Más información"
+    },
+    {
+      "nombre": "Fila de carrusel",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Fila horizontal de tarjetas con flechas, estilo Netflix"
+    },
+    {
+      "nombre": "Porque viste",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Filas personales del inicio para películas vistas con nota propia de cuatro o cinco estrellas. Reutilizan el carrusel, sus tarjetas y la navegación al detalle; no aparecen sin resultados o sin sesión."
+    },
+    {
+      "nombre": "Sale esta semana",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Fila del inicio que mezcla estrenos de cine en España y próximos episodios de series de «Seguir viendo» o «Mi lista» dentro de la semana actual, con fecha y tipo en la tarjeta."
+    },
+    {
+      "nombre": "Tarjeta de póster",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Póster 2:3 que se amplía al pasar el ratón y muestra título y tipo"
+    },
+    {
+      "nombre": "Pantalla de detalle",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Página propia por título con eslogan, edad, nota TMDB y de la comunidad, visitas, próximo episodio, sinopsis, dirección y reparto, marcar como visto, reproductor, fuentes con filtros, saga, vídeos, imágenes, recomendadas y reseñas"
+    },
+    {
+      "nombre": "Pie",
+      "archivo": "backend/resources/views/inicio.blade.php",
+      "descripcion": "Cierre con marca y mensaje"
+    },
+    {
+      "nombre": "Comunidad",
+      "archivo": "backend/resources/js/comunidad.jsx",
+      "descripcion": "Cuenta (ventana de acceso, perfil de la barra), reseñas al pie del detalle y botón de añadir a listas"
+    },
+    {
+      "nombre": "Catálogo",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Películas populares con filtros compartibles, tendencias, búsqueda con vistas separadas de títulos y personas, y modo de anime con Kitsu"
+    },
+    {
+      "nombre": "Detalle de catálogo",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Detalle de TMDB o Kitsu y selección de temporada y episodio"
+    },
+    {
+      "nombre": "Fuentes",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Fuentes Torrentio por proveedor, idioma aproximado, calidad, tamaño y semillas"
+    },
+    {
+      "nombre": "Reproducción",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Preparación, selección de vídeo, controles nativos y parada del streaming WebTorrent iniciado por magnet"
+    },
+    {
+      "nombre": "Créditos",
+      "archivo": "backend/resources/views/inicio.blade.php",
+      "descripcion": "Atribución de datos e imágenes de TMDB"
+    },
+    {
+      "nombre": "Tráiler de fondo",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Tráiler de YouTube mudo sobre la portada y el detalle, con botón de sonido"
+    },
+    {
+      "nombre": "Mi lista",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Botón «+ Mi lista», fila en el inicio y pestaña propia; se guarda en el navegador (almacen.js)"
+    },
+    {
+      "nombre": "Seguir viendo",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Fila con barra de progreso y botón «Reanudar» en el detalle"
+    },
+    {
+      "nombre": "Filas perezosas",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Filas por género, series y anime en tendencia, que se piden al acercarse a la pantalla"
+    },
+    {
+      "nombre": "Sugerencias de búsqueda",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Lista de títulos con póster mientras se escribe en el buscador"
+    },
+    {
+      "nombre": "Reproductor",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Atajos de teclado, pantalla completa, progreso y «Siguiente episodio» con cuenta atrás"
+    },
+    {
+      "nombre": "Controles del reproductor",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Barra propia (reproducir, tiempo real/total, posición con lo cargado, siguiente episodio, audio y subtítulos, silencio, pantalla completa); en pantalla completa se superpone y se oculta sola"
+    },
+    {
+      "nombre": "Panel Audio y subtítulos",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Dentro del reproductor (tecla C): pistas de audio, subtítulos incrustados (texto e imagen), búsqueda online (OpenSubtitles y Stremio) y ajuste de sincronía"
+    },
+    {
+      "nombre": "Perfil de usuario",
+      "archivo": "backend/resources/js/perfil.jsx",
+      "descripcion": "/perfil/ID: banner, foto, estado, seguir, pestañas de listas, amigos, seguidores, seguidos y reseñas; edición con foto y banner (imagen o GIF)"
+    },
+    {
+      "nombre": "Ficha de persona",
+      "archivo": "backend/resources/js/persona.jsx",
+      "descripcion": "/persona/ID: foto redonda e insignia de oficio (reparto o dirección) con su filmografía; no se confunde con un usuario"
+    },
+    {
+      "nombre": "Reparto",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Carrusel de actores del detalle con foto redonda y personaje"
+    },
+    {
+      "nombre": "Selector de fuentes",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Filtros de idioma y calidad, opciones en lenguaje llano, aviso si hay poca gente compartiendo, detalles técnicos plegados y botón Reproducir"
+    },
+    {
+      "nombre": "Iconos",
+      "archivo": "backend/resources/js/iconos.jsx",
+      "descripcion": "Iconos SVG de trazo que heredan el color del texto"
+    },
+    {
+      "nombre": "Actividad de amigos",
+      "archivo": "backend/resources/js/comunidad.jsx",
+      "descripcion": "Fila del inicio con las reseñas y listas nuevas de los amigos (seguimiento mutuo)"
+    },
+    {
+      "nombre": "Ventana de vídeo o imagen",
+      "archivo": "backend/resources/js/comunidad.jsx",
+      "descripcion": "Ventana modal para ver un vídeo de YouTube o una imagen de la galería a tamaño grande"
+    },
+    {
+      "nombre": "Marca de visto",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Check verde en la tarjeta de lo ya visto y botón en la ficha (película o episodio)"
+    }
   ]
 }

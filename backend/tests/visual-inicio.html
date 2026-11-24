@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobación del inicio personalizable</title></head>
+<body>
+<main class="seccion"><h1>Películas y series</h1><div id="aplicacion-catalogo"></div></main>
+<script type="module">
+const progreso = (id, titulo, t) => [`tmdb-pelicula-${id}`, {item: {id, tipo: 'pelicula', catalogo: 'tmdb', titulo, poster: null, fecha_estreno: '2024-01-01'}, temporada: '', episodio: '', tiempo: 600, duracion: 6000, actualizado: t}];
+if (!localStorage.getItem('tflix.progreso')) localStorage.setItem('tflix.progreso', JSON.stringify(Object.fromEntries([progreso(31, 'Viendo 1', 3), progreso(32, 'Viendo 2', 2), progreso(33, 'Viendo 3', 1)])));
+window.confirm = () => true;
+const solicitar = window.fetch.bind(window);
+window.__minis = [];
+const conCuenta = new URLSearchParams(window.location.search).has('cuenta');
+const marcasCuenta = [];
+const manifiesto = await (await solicitar('/backend/public/build/manifest.json')).json();
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = '/backend/public/build/' + manifiesto['resources/css/app.css'].file;
+document.head.append(css);
+window.fetch = async (url, opciones = {}) => {
+    const ruta = String(url);
+    if (ruta.startsWith('/catalogo/anime?')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 1, resultados: [{id: '12345678', tipo: 'serie', catalogo: 'anime', titulo: 'Una serie de prueba', poster: null, fecha_estreno: '2024'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678/temporadas/1')) return Response.json({numero: 1, episodios: [{numero: 1, nombre: 'El comienzo'}, {numero: 2, nombre: 'El siguiente'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678')) return Response.json({tipo: 'serie', catalogo: 'anime', id: '12345678', titulo: 'Una serie de prueba', poster: null, sinopsis: 'Sinopsis de prueba.', fecha_estreno: '2024', temporadas: [{numero: 1, nombre: 'Temporada 1'}]});
+    if (ruta.startsWith('/catalogo/fuentes')) return Response.json({fuentes: [{proveedor: 'nyaa', id: '1', nombre: 'Una serie de prueba 1080p', idioma: 'desconocido', calidad: '1080p', tamano: 1024, semillas: 4, pack: false, referencia: 'referencia-de-prueba'}], proveedores: [{nombre: 'Torrentio', estado: 'ok'}, {nombre: 'Fuentes adicionales', estado: 'ok'}]});
+    if (ruta.includes('/video/0/miniaturas?ventana=')) {
+        window.__minis.push(ruta);
+        const lienzo = document.createElement('canvas'); lienzo.width = 1920; lienzo.height = 90;
+        const g = lienzo.getContext('2d');
+        for (let i = 0; i < 12; i++) { g.fillStyle = `hsl(${i * 30} 70% 50%)`; g.fillRect(i * 160, 0, 160, 90); }
+        const blob = await new Promise((r) => lienzo.toBlob(r, 'image/jpeg'));
+        return new Response(blob, {status: 200, headers: {'Content-Type': 'image/jpeg'}});
+    }
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    if (ruta === '/comunidad/usuarios/9') return Response.json({perfil: {id: 9, name: 'Ana', estado: null, avatar_url: null, banner_url: null, miembro_desde: '2026-01-01', seguidores: [], siguiendo: [], amigos: [], listas: [], resenas: [], relacion: {propio: false, lo_sigo: false, me_sigue: true}}});
+    if (ruta === '/comunidad/notificaciones') return Response.json({no_leidas: window.__sin_leer ?? 2, notificaciones: [
+        {id: 2, tipo: 'resena', clave: 'tmdb-pelicula-27205', titulo: 'Origen', leida: (window.__leidas || []).includes(2), fecha: '2026-11-24', actor: {id: 8, name: 'Beto', avatar_url: null}},
+        {id: 1, tipo: 'seguidor', clave: null, titulo: null, leida: (window.__leidas || []).includes(1), fecha: '2026-11-23', actor: {id: 9, name: 'Ana', avatar_url: null}}]});
+    if (/^\/comunidad\/notificaciones\/\d+\/leida$/.test(ruta) && opciones.method === 'PATCH') { (window.__leidas ||= []).push(Number(ruta.match(/(\d+)/)[1])); window.__sin_leer = 2 - window.__leidas.length; return Response.json({leida: true}); }
+    if (ruta === '/comunidad/notificaciones/leidas' && opciones.method === 'POST') { window.__todas = true; return Response.json({no_leidas: 0}); }
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    if (ruta === '/comunidad/ajustes/almacenamiento') return Response.json(window.__resto ? {activas: {carpetas: 1, bytes: 4096}, inactivas: {carpetas: 0, bytes: 0}, eliminables: {carpetas: 0, bytes: 0}, minimo_segundos: 600} : {activas: {carpetas: 1, bytes: 4096}, inactivas: {carpetas: 2, bytes: 20480}, eliminables: {carpetas: 1, bytes: 8192}, minimo_segundos: 600});
+    if (ruta === '/comunidad/ajustes/almacenamiento/limpiar' && opciones.method === 'POST') { window.__resto = true; window.__limpiezas = (window.__limpiezas || 0) + 1; return Response.json({borradas: 1, bytes: 8192}); }
+    if (ruta === '/comunidad/vistos/anime-serie-12345678') {
+        marcasCuenta.push({metodo: opciones.method, ...JSON.parse(opciones.body)});
+        return Response.json({visto: opciones.method === 'PUT'});
+    }
+    const pel = (id, titulo) => ({id, tipo: 'pelicula', catalogo: 'tmdb', titulo, poster: null, sinopsis: 'Sinopsis de ejemplo.', fecha_estreno: '2024-01-01'});
+    const el = (id, titulo) => ({clave: `tmdb-pelicula-${id}`, catalogo: 'tmdb', tipo: 'pelicula', id: String(id), titulo, poster: null, fecha_estreno: '2024-01-01'});
+    const yo = {id: 1, name: 'Admin de prueba', estado: null, avatar_url: null};
+    if (ruta.startsWith('/catalogo/peliculas') || ruta.startsWith('/catalogo/tendencias')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 2, peliculas: [pel(1, 'Destacada'), pel(2, 'Otra')], resultados: [pel(1, 'Destacada'), pel(2, 'Otra')]});
+    if (ruta === '/comunidad/usuario') return Response.json({usuario: {...yo, email: 'a@b.c', banner_alto: null}});
+    if (ruta === '/comunidad/listas') return Response.json({listas: [
+        {id: 100, nombre: 'Mi lista', descripcion: null, principal: true, rol: 'propietario', propietario: yo, colaboradores: [], elementos: [el(11, 'Peli A'), el(12, 'Peli B')]},
+        {id: 101, nombre: 'Para ver en pareja', descripcion: null, principal: false, rol: 'propietario', propietario: yo, colaboradores: [], elementos: [el(21, 'Peli C'), el(22, 'Peli D')]},
+        {id: 102, nombre: 'Vacía', descripcion: null, principal: false, rol: 'propietario', propietario: yo, colaboradores: [], elementos: []}]});
+    if (ruta === '/comunidad/vistos') return Response.json({vistos: []});
+    if (ruta.startsWith('/comunidad/')) return Response.json({resenas: []});
+    if (ruta === '/reproducciones' && opciones.method === 'POST') return Response.json({id: 'id-de-prueba', estado: 'preparando'});
+    if (ruta === '/reproducciones/id-de-prueba' && opciones.method === 'DELETE') return new Response(null, {status: 204});
+    return solicitar(url, opciones);
+};
+class EventSourceFalsa extends EventTarget {
+    static CLOSED = 2;
+    readyState = 1;
+    constructor(url) {
+        super();
+        this.url = url;
+        setTimeout(() => this.dispatchEvent(new MessageEvent('progress', {data: JSON.stringify({progress: 0.25, downloaded: 1024, speed: 128, peers: 3, elapsed: 1})})), 0);
+        setTimeout(() => this.dispatchEvent(new MessageEvent('ready', {data: JSON.stringify({url: '/backend/streaming/pruebas/video.mp4', videos: [{indice: 0, tamano: 207072, tipo: 'video/mp4'}], elapsed: 1})})), 50);
+    }
+    close() { this.readyState = EventSourceFalsa.CLOSED; }
+}
+window.EventSource = EventSourceFalsa;
+let fase = 0;
+const modo = new URLSearchParams(location.search);
+const boton = (texto, ambito = document) => [...ambito.querySelectorAll('button')].find((b) => b.textContent.trim() === texto || b.textContent.includes(texto));
+const ok = (texto) => { const r = document.createElement('p'); r.className = 'flujo-verificado'; r.hidden = true; r.textContent = texto; document.body.append(r); fase = 99; clearInterval(reloj); };
+const fila = (nombre) => document.querySelector(`.fila[aria-label="${nombre}"]`);
+const titulos = (nombre) => [...(fila(nombre)?.querySelectorAll('.tarjeta-titulo') ?? [])].map((t) => t.textContent);
+const comprobar = () => {
+    if (fase === 0) {
+        const salto = boton('Saltar guía', document.querySelector('dialog[open]') ?? document.createElement('div'));
+        if (salto) { salto.click(); return; }
+        if (!fila('Seguir viendo') || !fila('Mi lista')) return;
+        if (titulos('Seguir viendo').join() !== 'Viendo 1,Viendo 2,Viendo 3') throw new Error('Seguir viendo: ' + titulos('Seguir viendo'));
+        if (fila('Para ver en pareja')) throw new Error('Por defecto solo sale Mi lista');
+        if (boton('Personalizar inicio')) throw new Error('El inicio ya no lleva el botón Personalizar');
+        if (!modo.has('home')) { fase++; return; }
+        ok('INICIO (captura): correcto');
+        return;
+    }
+    if (fase === 1) {   // quitar la 2.ª de «Seguir viendo»
+        const cruz = fila('Seguir viendo').querySelectorAll('.tarjeta-quitar')[1];
+        if (cruz.getAttribute('aria-label') !== 'Quitar «Viendo 2» de Seguir viendo') throw new Error('Etiqueta: ' + cruz.getAttribute('aria-label'));
+        window.__t0 = performance.now();
+        fase++; cruz.click();
+        return;
+    }
+    if (fase === 2) {
+        const saliendo = fila('Seguir viendo')?.querySelector('li.saliendo');
+        if (saliendo && !window.__vioSaliendo) window.__vioSaliendo = true;
+        if (titulos('Seguir viendo').length !== 2) return;
+        if (!window.__vioSaliendo) throw new Error('No hubo animación de salida');
+        if (performance.now() - window.__t0 < 250) throw new Error('Se quitó sin esperar a la animación');
+        const guardado = Object.keys(JSON.parse(localStorage.getItem('tflix.progreso')));
+        if (guardado.includes('tmdb-pelicula-32') || guardado.length !== 2) throw new Error('Progreso: ' + guardado);
+        if (titulos('Seguir viendo').join() !== 'Viendo 1,Viendo 3') throw new Error('Quedan: ' + titulos('Seguir viendo'));
+        if (!fila('Seguir viendo').textContent.includes('«Viendo 2» se ha quitado de Seguir viendo.')) return;
+        fase++; document.querySelector('.perfil-boton').click();   // Ajustes está en el menú del perfil
+        return;
+    }
+    if (fase === 3) {
+        const entrada = [...document.querySelectorAll('.perfil-menu [role="menuitem"]')].find((x) => x.textContent.includes('Ajustes'));
+        if (!entrada) return;
+        fase++; entrada.click();
+        return;
+    }
+    if (fase === 4) {
+        const ajustes = document.querySelector('.ajustes');
+        if (!ajustes) return;
+        const pestanas = [...ajustes.querySelectorAll('.ajustes-pestanas button')];
+        if (pestanas.length !== 1 || pestanas[0].textContent !== 'Inicio' || pestanas[0].getAttribute('aria-pressed') !== 'true') throw new Error('Solo debe haber la pestaña Inicio');
+        const casillas = [...ajustes.querySelectorAll('input[type="checkbox"]')];
+        if (casillas.length !== 3 || !casillas[0].checked || casillas[1].checked) throw new Error('Casillas iniciales');
+        if (modo.has('captura')) return ok('AJUSTES (captura): correcto');
+        fase++; casillas[1].click();
+        return;
+    }
+    if (fase === 5) {
+        const casillas = document.querySelectorAll('.ajustes input[type="checkbox"]');
+        if (!casillas[1].checked) return;
+        fase++; casillas[0].click();
+        return;
+    }
+    if (fase === 6) {
+        const casillas = document.querySelectorAll('.ajustes input[type="checkbox"]');
+        if (casillas[0].checked) return;
+        const guardado = JSON.parse(localStorage.getItem('tflix.listasInicio'));
+        if (JSON.stringify(guardado) !== '{"1":[101]}') throw new Error('Guardado: ' + JSON.stringify(guardado));
+        casillas[2].click();   // una lista vacía elegida no pinta fila
+        fase++; [...document.querySelectorAll('.catalogo-controles button')].find((b) => b.textContent === 'Inicio').click();
+        return;
+    }
+    if (fase === 7) {
+        if (!fila('Seguir viendo') || !fila('Para ver en pareja')) return;
+        if (fila('Mi lista')) throw new Error('Mi lista se desmarcó: no debe salir');
+        if (fila('Vacía')) throw new Error('Una lista vacía no debe pintarse');
+        if (titulos('Para ver en pareja').join() !== 'Peli C,Peli D') throw new Error('Lista nueva: ' + titulos('Para ver en pareja'));
+        ok('AJUSTES › INICIO: elegir listas desde el menú del perfil y verlas en el inicio: correcto');
+    }
+};
+const reloj = setInterval(() => {
+    try { comprobar(); }
+    catch (error) { document.body.dataset.error = error.message; clearInterval(reloj); }
+}, 50);
+setTimeout(() => { if (fase !== 99) document.body.dataset.faseIncompleta = fase; clearInterval(reloj); }, 8000);
+const script = document.createElement('script');
+script.type = 'module';
+script.src = '/backend/public/build/' + manifiesto['resources/js/app.js'].file;
+document.body.append(script);
+</script>
+</body>
+</html>

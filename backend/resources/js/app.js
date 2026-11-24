@@ -1,10 +1,14 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import Comunidad from './comunidad.jsx';
+import { CuentaProvider } from './comunidad.jsx';
 import Catalogo from './catalogo.jsx';
 
-const contenedor = document.getElementById('aplicacion-comunidad');
-if (contenedor) createRoot(contenedor).render(React.createElement(Comunidad));
-
 const catalogo = document.getElementById('aplicacion-catalogo');
-if (catalogo) createRoot(catalogo).render(React.createElement(Catalogo));
+if (catalogo) createRoot(catalogo).render(React.createElement(CuentaProvider, null, React.createElement(Catalogo)));
+
+// Instalable como app: el service worker solo guarda recursos estáticos públicos (ver public/sw.js).
+if ('serviceWorker' in navigator && window.isSecureContext) {
+    const registrar = () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); };
+    if (document.readyState === 'complete') registrar();
+    else window.addEventListener('load', registrar);
+}
