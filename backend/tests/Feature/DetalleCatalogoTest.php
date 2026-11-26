@@ -196,6 +196,15 @@ class DetalleCatalogoTest extends TestCase
         Http::assertSent(fn (Request $p) => $p['include_video_language'] === 'es,en');
     }
 
+    public function test_el_trailer_prefiere_la_resolucion_alta_al_idioma(): void
+    {
+        Http::fake(['api.themoviedb.org/*' => Http::response(['id' => 42, 'title' => 'P', 'videos' => ['results' => [
+            ['site' => 'YouTube', 'type' => 'Trailer', 'key' => 'espanol480', 'iso_639_1' => 'es', 'official' => true, 'size' => 480],
+            ['site' => 'YouTube', 'type' => 'Trailer', 'key' => 'ingles1080', 'iso_639_1' => 'en', 'official' => true, 'size' => 1080],
+        ]]])]);
+        $this->getJson('/catalogo/detalle/pelicula/42')->assertOk()->assertJsonPath('trailer', 'ingles1080');
+    }
+
     public static function detalles(): array
     {
         return [
