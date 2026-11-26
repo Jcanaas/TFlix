@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Servicios\Avisos;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,21 +14,44 @@ class NotificacionesController extends Controller
 {
     private const POR_PAGINA = 30;
 
+    private const COLUMNAS = ['notificaciones.id', 'notificaciones.tipo', 'notificaciones.clave', 'notificaciones.titulo', 'notificaciones.leida_at', 'notificaciones.created_at', 'users.id as actor_id', 'users.name as actor_nombre', 'users.avatar as actor_avatar'];
+
+    /** @return array<string, mixed> */
+    private function formato(object $fila): array
+    {
+        return [
+            'id' => $fila->id, 'tipo' => $fila->tipo, 'clave' => $fila->clave === '' ? null : $fila->clave, 'titulo' => $fila->titulo,
+            'leida' => $fila->leida_at !== null, 'fecha' => $fila->created_at,
+            'actor' => ['id' => $fila->actor_id, 'name' => $fila->actor_nombre, 'avatar_url' => User::urlImagen($fila->actor_avatar)],
+        ];
+    }
+
+    private function consulta(int $usuarioId): Builder
+    {
+        return DB::table('notificaciones')->join('users', 'users.id', '=', 'notificaciones.actor_id')->where('notificaciones.user_id', $usuarioId);
+    }
+
     public function indice(Request $request): JsonResponse
     {
         $usuarioId = $request->user()->id;
-        $filas = DB::table('notificaciones')
-            ->join('users', 'users.id', '=', 'notificaciones.actor_id')
-            ->where('notificaciones.user_id', $usuarioId)
-            ->orderByDesc('notificaciones.id')->limit(self::POR_PAGINA)
-            ->get(['notificaciones.id', 'notificaciones.tipo', 'notificaciones.clave', 'notificaciones.titulo', 'notificaciones.leida_at', 'notificaciones.created_at', 'users.id as actor_id', 'users.name as actor_nombre', 'users.avatar as actor_avatar']);
+        $filas = $this->consulta($usuarioId)->orderByDesc('notificaciones.id')->limit(self::POR_PAGINA)->get(self::COLUMNAS);
 
         return response()->json([
-            'notificaciones' => $filas->map(fn (object $fila): array => [
-                'id' => $fila->id, 'tipo' => $fila->tipo, 'clave' => $fila->clave === '' ? null : $fila->clave, 'titulo' => $fila->titulo,
-                'leida' => $fila->leida_at !== null, 'fecha' => $fila->created_at,
-                'actor' => ['id' => $fila->actor_id, 'name' => $fila->actor_nombre, 'avatar_url' => User::urlImagen($fila->actor_avatar)],
-            ])->values(),
+            'notificaciones' => $filas->map(fn (object $fila): array => $this->formato($fila))->values(),
+            'no_leidas' => DB::table('notificaciones')->where('user_id', $usuarioId)->whereNull('leida_at')->count(),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /** Avisos sin leer posteriores al último que ya conoce el navegador (sondeo ligero para los toasts): del más viejo al más nuevo. */
+    public function nuevas(Request $request): JsonResponse
+    {
+        $datos = $request->validate(['despues' => ['required', 'integer', 'min:0']]);
+        $usuarioId = $request->user()->id;
+        $filas = $this->consulta($usuarioId)->where('notificaciones.id', '>', $datos['despues'])->whereNull('notificaciones.leida_at')
+            ->orderBy('notificaciones.id')->limit(10)->get(self::COLUMNAS);
+
+        return response()->json([
+            'notificaciones' => $filas->map(fn (object $fila): array => $this->formato($fila))->values(),
             'no_leidas' => DB::table('notificaciones')->where('user_id', $usuarioId)->whereNull('leida_at')->count(),
         ])->header('Cache-Control', 'no-store');
     }

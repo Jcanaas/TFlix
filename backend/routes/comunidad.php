@@ -64,6 +64,7 @@ Route::prefix('comunidad')->group(function () {
         Route::put('admin/destacada', [AdministracionController::class, 'fijarDestacada'])->middleware('throttle:30,1');
         Route::delete('admin/destacada', [AdministracionController::class, 'quitarDestacada'])->middleware('throttle:30,1');
         Route::get('notificaciones', [NotificacionesController::class, 'indice'])->middleware('throttle:60,1,notificaciones-consultar:');
+        Route::get('notificaciones/nuevas', [NotificacionesController::class, 'nuevas'])->middleware('throttle:40,1,notificaciones-nuevas:');
         Route::post('notificaciones/leidas', [NotificacionesController::class, 'leerTodas'])->middleware('throttle:30,1,notificaciones-leer-todas:');
         Route::patch('notificaciones/{id}/leida', [NotificacionesController::class, 'leer'])->middleware('throttle:60,1,notificaciones-leer:')->whereNumber('id');
         Route::get('actividad', [TitulosComunidadController::class, 'actividad']);

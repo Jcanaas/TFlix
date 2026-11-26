@@ -75,6 +75,57 @@ class NotificacionesTest extends TestCase
         $this->actingAs($beto)->patchJson('/comunidad/notificaciones/99999/leida')->assertNotFound();
     }
 
+    public function test_las_nuevas_traen_solo_lo_posterior_sin_leer_y_propio_de_viejo_a_nuevo(): void
+    {
+        $beto = User::factory()->create();
+        $actores = User::factory()->count(3)->create();
+        foreach ($actores as $actor) {
+            $this->actingAs($actor)->putJson("/comunidad/usuarios/{$beto->id}/seguir")->assertOk();
+        }
+        $ids = DB::table('notificaciones')->where('user_id', $beto->id)->orderBy('id')->pluck('id')->all();
+        $otro = User::factory()->create();
+        $this->actingAs($actores[0])->putJson("/comunidad/usuarios/{$otro->id}/seguir")->assertOk();   // un aviso ajeno no debe colarse
+
+        $r = $this->actingAs($beto)->getJson('/comunidad/notificaciones/nuevas?despues=0')->assertOk();
+        $this->assertSame($ids, array_column($r->json('notificaciones'), 'id'));
+        $r->assertJsonPath('no_leidas', 3)->assertJsonPath('notificaciones.0.tipo', 'seguidor')->assertJsonPath('notificaciones.0.actor.name', $actores[0]->name);
+
+        $this->actingAs($beto)->getJson("/comunidad/notificaciones/nuevas?despues={$ids[0]}")->assertJsonCount(2, 'notificaciones')->assertJsonPath('notificaciones.0.id', $ids[1]);
+        $this->actingAs($beto)->getJson("/comunidad/notificaciones/nuevas?despues={$ids[2]}")->assertJsonCount(0, 'notificaciones');
+
+        $this->actingAs($beto)->patchJson("/comunidad/notificaciones/{$ids[1]}/leida")->assertOk();   // las ya leídas no vuelven a salir como toast
+        $this->actingAs($beto)->getJson("/comunidad/notificaciones/nuevas?despues={$ids[0]}")->assertJsonCount(1, 'notificaciones')->assertJsonPath('notificaciones.0.id', $ids[2])->assertJsonPath('no_leidas', 2);
+    }
+
+    public function test_las_nuevas_se_limitan_a_diez_y_validan_el_parametro(): void
+    {
+        $beto = User::factory()->create();
+        foreach (User::factory()->count(12)->create() as $actor) {
+            Avisos::nuevoSeguidor($actor->id, $beto->id);
+        }
+        $this->actingAs($beto)->getJson('/comunidad/notificaciones/nuevas?despues=0')->assertOk()->assertJsonCount(10, 'notificaciones');
+        foreach (['', '?despues=abc', '?despues=-1', '?despues=1.5'] as $consulta) {
+            $this->actingAs($beto)->getJson('/comunidad/notificaciones/nuevas'.$consulta)->assertUnprocessable();
+        }
+        auth()->logout();
+        $this->getJson('/comunidad/notificaciones/nuevas?despues=0')->assertUnauthorized();
+    }
+
+    public function test_cada_tipo_de_aviso_llega_por_las_nuevas(): void
+    {
+        [$ana, $beto] = $this->amigos();
+        DB::table('notificaciones')->truncate();
+        $lista = $this->actingAs($ana)->postJson('/comunidad/listas', ['nombre' => 'Para ver en pareja'])->json('lista.id');
+        $this->actingAs($ana)->postJson("/comunidad/listas/{$lista}/colaboradores", ['usuario_id' => $beto->id])->assertCreated();
+        $this->actingAs($ana)->postJson('/comunidad/recomendaciones', ['clave' => 'tmdb-pelicula-27205', 'titulo' => 'Origen', 'amigo_id' => $beto->id])->assertCreated();
+        $sala = $this->actingAs($ana)->postJson('/comunidad/salas', ['clave' => 'tmdb-pelicula-27205', 'titulo' => 'Origen'])->json('codigo');
+        $this->actingAs($ana)->postJson("/comunidad/salas/{$sala}/invitar", ['amigo_id' => $beto->id])->assertCreated();
+        $this->resena($ana)->assertOk();
+
+        $tipos = array_column($this->actingAs($beto)->getJson('/comunidad/notificaciones/nuevas?despues=0')->json('notificaciones'), 'tipo');
+        $this->assertSame(['invitacion', 'recomendacion', 'sala', 'resena'], $tipos);
+    }
+
     public function test_marcar_todas_solo_afecta_a_quien_lo_pide(): void
     {
         [$ana, $beto] = $this->amigos();
