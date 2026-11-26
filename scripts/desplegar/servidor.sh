@@ -46,7 +46,8 @@ apt-get install -y -qq ca-certificates curl gnupg git rsync unzip sqlite3 nginx 
 
 # Ojo: con «set -o pipefail», una tubería que termina en grep con la opción -q falla a veces aunque encuentre lo buscado (grep cierra la tubería y el otro programa recibe SIGPIPE).
 # Por eso aquí se lee toda la salida con awk.
-tiene_php() { local candidato; candidato=$(apt-cache policy "php$1-fpm" 2>/dev/null | awk '/Candidate:/ {print $2}'); [ -n "$candidato" ] && [ "$candidato" != "(none)" ]; }
+paquete_existe() { local candidato; candidato=$(apt-cache policy "$1" 2>/dev/null | awk '/Candidate:/ {print $2}'); [ -n "$candidato" ] && [ "$candidato" != "(none)" ]; }
+tiene_php() { paquete_existe "php$1-fpm"; }
 if ! tiene_php "$php_ver" && ! tiene_php 8.4; then
   paso "Añadiendo el repositorio de PHP de Ondřej Surý"
   curl -fsSL https://packages.sury.org/php/apt.gpg -o /usr/share/keyrings/deb.sury.org-php.gpg
@@ -60,7 +61,14 @@ for candidata in "$php_ver" 8.5 8.4; do if tiene_php "$candidata"; then elegida=
 [ "$elegida" = "$php_ver" ] || echo "PHP $php_ver no está disponible: se usará PHP $elegida."
 php_ver=$elegida
 paso "Instalando PHP $php_ver"
-apt-get install -y -qq "php$php_ver-fpm" "php$php_ver-cli" "php$php_ver-sqlite3" "php$php_ver-mbstring" "php$php_ver-xml" "php$php_ver-curl" "php$php_ver-zip" "php$php_ver-opcache" >/dev/null
+paquetes_php=()
+for extension in fpm cli sqlite3 mbstring xml curl zip; do
+  paquete_existe "php$php_ver-$extension" || falla "Falta el paquete php$php_ver-$extension en los repositorios."
+  paquetes_php+=("php$php_ver-$extension")
+done
+# OPcache es un paquete aparte hasta PHP 8.4; desde la 8.5 viene dentro del núcleo.
+if paquete_existe "php$php_ver-opcache"; then paquetes_php+=("php$php_ver-opcache"); else echo "OPcache ya viene incluido en PHP $php_ver."; fi
+apt-get install -y -qq "${paquetes_php[@]}" >/dev/null
 
 node_mayor=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
 if [ "$node_mayor" -lt 20 ]; then
