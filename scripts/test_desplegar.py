@@ -137,6 +137,11 @@ class PruebasKit(unittest.TestCase):
         dependencias = json.load(open(RAIZ / "backend" / "package.json"))["dependencies"]
         self.assertIn("undici", dependencias)
 
+    def test_el_php_por_defecto_es_el_elegido(self):
+        t = self.leer("servidor.sh")
+        self.assertIn('update-alternatives --set php "/usr/bin/php$php_ver"', t)
+        self.assertLess(t.index("update-alternatives --set php"), t.index("composer install"))
+
     def test_rsync_no_sube_secretos_ni_datos_ni_dependencias(self):
         texto = self.leer("desplegar.sh")
         for excluido in ("/.git/", "/backend/.env'", "/backend/vendor/", "/backend/node_modules/", "/backend/storage/", "/backend/database/*.sqlite*", "/copias/", "/backend/streaming/.env.motor"):

@@ -69,6 +69,8 @@ done
 # OPcache es un paquete aparte hasta PHP 8.4; desde la 8.5 viene dentro del núcleo.
 if paquete_existe "php$php_ver-opcache"; then paquetes_php+=("php$php_ver-opcache"); else echo "OPcache ya viene incluido en PHP $php_ver."; fi
 apt-get install -y -qq "${paquetes_php[@]}" >/dev/null
+# El servidor puede traer otro PHP por defecto; composer y artisan deben usar el elegido.
+update-alternatives --set php "/usr/bin/php$php_ver" >/dev/null
 
 node_mayor=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
 if [ "$node_mayor" -lt 20 ]; then
@@ -111,7 +113,7 @@ touch database/database.sqlite
 # ── 4. Dependencias y compilación ─────────────────────────────────────────────
 paso "Instalando dependencias de PHP"
 php artisan config:clear --quiet 2>/dev/null || true   # sin la caché de la versión anterior
-composer install --no-dev --optimize-autoloader --no-interaction --quiet
+composer install --no-dev --optimize-autoloader --no-interaction
 grep -q '^APP_KEY=.\+' .env || php artisan key:generate --force --quiet
 
 if [ -s database/database.sqlite ]; then
