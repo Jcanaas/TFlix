@@ -44,7 +44,9 @@ echo "Dominios: $dominios"
 paso "Instalando paquetes del sistema"
 apt-get install -y -qq ca-certificates curl gnupg git rsync unzip sqlite3 nginx certbot ufw fail2ban cron docker.io python3 >/dev/null
 
-tiene_php() { apt-cache policy "php$1-fpm" 2>/dev/null | grep -q 'Candidate: [0-9]'; }
+# Ojo: con «set -o pipefail», una tubería que termina en grep con la opción -q falla a veces aunque encuentre lo buscado (grep cierra la tubería y el otro programa recibe SIGPIPE).
+# Por eso aquí se lee toda la salida con awk.
+tiene_php() { local candidato; candidato=$(apt-cache policy "php$1-fpm" 2>/dev/null | awk '/Candidate:/ {print $2}'); [ -n "$candidato" ] && [ "$candidato" != "(none)" ]; }
 if ! tiene_php "$php_ver" && ! tiene_php 8.4; then
   paso "Añadiendo el repositorio de PHP de Ondřej Surý"
   curl -fsSL https://packages.sury.org/php/apt.gpg -o /usr/share/keyrings/deb.sury.org-php.gpg
@@ -158,7 +160,7 @@ paso "Motor de streaming"
 systemctl enable --now docker >/dev/null 2>&1
 huella=$(cd "$ruta/backend/streaming" && find . -type f -not -path './node_modules/*' -not -name '.env.motor' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
 mkdir -p /var/lib/tflix
-if [ ! -f "$ruta/backend/streaming/.env.motor" ] || [ "$(cat /var/lib/tflix/motor.huella 2>/dev/null)" != "$huella" ] || ! docker ps --format '{{.Names}}' | grep -qx tflix-motor; then
+if [ ! -f "$ruta/backend/streaming/.env.motor" ] || [ "$(cat /var/lib/tflix/motor.huella 2>/dev/null)" != "$huella" ] || [ -z "$(docker ps -q --filter name='^tflix-motor$')" ]; then
   (cd "$ruta" && python3 scripts/preparar_entorno_motor.py && sh scripts/arrancar_motor.sh arrancar)
   echo "$huella" > /var/lib/tflix/motor.huella
 else

@@ -141,6 +141,14 @@ class PruebasKit(unittest.TestCase):
         self.assertEqual(enviadas, importadas)
         self.assertNotIn("APP_KEY", enviadas, "la clave de la aplicación se genera en el servidor")
 
+    def test_no_hay_tuberias_con_grep_q_que_fallen_con_pipefail(self):
+        import re
+        # «cmd | grep -q» + set -o pipefail: grep sale al primer acierto, cmd recibe SIGPIPE y la tubería "falla" aunque haya acierto.
+        # (Ya nos pasó: el script no encontraba PHP 8.4 estando disponible.)
+        for nombre in ("servidor.sh", "desplegar.sh", "restaurar_datos.sh", "migrar_datos.sh"):
+            texto = self.leer(nombre)
+            self.assertIsNone(re.search(r"\|\s*grep\s+-[a-z]*q", texto), f"{nombre}: usa una tubería con grep -q")
+
     def test_el_orden_de_los_pasos_del_servidor_es_seguro(self):
         s = self.leer("servidor.sh")
         pos = lambda texto: s.index(texto)
