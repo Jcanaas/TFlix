@@ -11,6 +11,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 DESPLEGAR = RAIZ / "scripts" / "desplegar"
 sys.path.insert(0, str(DESPLEGAR))
 import poner_env  # noqa: E402
+import preparar_datos  # noqa: E402,F401
 
 
 def php_lee(contenido: str) -> dict:
@@ -157,6 +158,81 @@ class PruebasKit(unittest.TestCase):
         self.assertIn("APP_DEBUG false", s)
         self.assertIn("SESSION_SECURE_COOKIE true", s)
         self.assertNotIn("route:cache", s, "web.php usa cierres y no admite route:cache")
+
+
+class PruebasDatos(unittest.TestCase):
+    def montar(self, raiz: Path) -> Path:
+        import sqlite3
+        backend = raiz / "backend"
+        (backend / "database").mkdir(parents=True)
+        perfiles = backend / "storage/app/private/perfiles"
+        perfiles.mkdir(parents=True)
+        for nombre in ("ana.png", "beto.gif", "huerfana.png"):
+            (perfiles / nombre).write_bytes(nombre.encode())
+        b = sqlite3.connect(backend / "database/database.sqlite")
+        b.executescript("""
+            PRAGMA foreign_keys = ON;
+            CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT, rol TEXT, avatar TEXT, banner TEXT);
+            CREATE TABLE resenas (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, texto TEXT);
+            CREATE TABLE sessions (id TEXT, user_id INTEGER);
+            CREATE TABLE cache (key TEXT, value TEXT);
+            INSERT INTO users VALUES (1, 'Ana', 'ana@example.com', 'usuario', 'perfiles/ana.png', NULL);
+            INSERT INTO users VALUES (2, 'Beto', 'Beto@Example.com', 'admin', NULL, 'perfiles/beto.gif');
+            INSERT INTO users VALUES (3, 'Prueba', 'prueba@example.com', 'usuario', NULL, NULL);
+            INSERT INTO resenas VALUES (1, 1, 'de Ana'), (2, 3, 'de Prueba');
+            INSERT INTO sessions VALUES ('s', 1);
+            INSERT INTO cache VALUES ('k', 'v');
+        """)
+        b.commit(); b.close()
+        return backend
+
+    def test_el_paquete_lleva_lo_justo_y_excluye_las_cuentas_pedidas(self):
+        import sqlite3, tarfile
+        import preparar_datos
+        with tempfile.TemporaryDirectory() as d:
+            backend = self.montar(Path(d))
+            salida = Path(d) / "salida" / "paquete.tar.gz"
+            resumen = preparar_datos.preparar(backend, salida, ["PRUEBA@example.com"])
+            self.assertEqual((resumen["usuarios"], resumen["excluidos"], resumen["imagenes"]), (2, 1, 2))
+            self.assertEqual(salida.stat().st_mode & 0o777, 0o600)
+            with tarfile.open(salida) as tar:
+                nombres = sorted(m.name for m in tar.getmembers())
+                self.assertEqual(nombres, ["datos/database.sqlite", "datos/manifiesto.json", "datos/perfiles/ana.png", "datos/perfiles/beto.gif"], "la imagen huérfana no viaja")
+                tar.extract("datos/database.sqlite", Path(d) / "fuera", filter="data")
+            b = sqlite3.connect(Path(d) / "fuera/datos/database.sqlite")
+            self.assertEqual([f[0] for f in b.execute("SELECT name FROM users ORDER BY id")], ["Ana", "Beto"])
+            self.assertEqual(b.execute("SELECT count(*) FROM resenas").fetchone()[0], 1, "las reseñas de la cuenta excluida se van con ella")
+            self.assertEqual((b.execute("SELECT count(*) FROM sessions").fetchone()[0], b.execute("SELECT count(*) FROM cache").fetchone()[0]), (0, 0))
+            # la base local no se toca
+            origen = sqlite3.connect(backend / "database/database.sqlite")
+            self.assertEqual((origen.execute("SELECT count(*) FROM users").fetchone()[0], origen.execute("SELECT count(*) FROM sessions").fetchone()[0]), (3, 1))
+
+    def test_sin_exclusiones_viajan_todas_las_cuentas(self):
+        import preparar_datos
+        with tempfile.TemporaryDirectory() as d:
+            resumen = preparar_datos.preparar(self.montar(Path(d)), Path(d) / "p.tar.gz", [])
+            self.assertEqual((resumen["usuarios"], resumen["excluidos"]), (3, 0))
+
+    def test_falla_con_claridad_si_no_hay_base(self):
+        import preparar_datos
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit):
+                preparar_datos.preparar(Path(d), Path(d) / "p.tar.gz", [])
+
+    def test_los_scripts_de_migracion_son_validos_y_seguros(self):
+        for nombre in ("migrar_datos.sh", "restaurar_datos.sh"):
+            self.assertEqual(subprocess.run(["bash", "-n", str(DESPLEGAR / nombre)]).returncode, 0, nombre)
+            texto = (DESPLEGAR / nombre).read_text()
+            self.assertIn("set -euo pipefail", texto)
+            self.assertNotIn("sshpass", texto)
+        restaurar = (DESPLEGAR / "restaurar_datos.sh").read_text()
+        self.assertLess(restaurar.index("copia_seguridad.py copiar"), restaurar.index("install -o www-data"), "copia de lo anterior antes de sustituir")
+        self.assertLess(restaurar.index("manifiesto"), restaurar.index("php artisan down"), "se verifica el paquete antes de tocar nada")
+        self.assertLess(restaurar.index("php artisan down"), restaurar.index("install -o www-data"))
+        self.assertLess(restaurar.index("php artisan migrate --force"), restaurar.index("php artisan up --quiet\ntrap"))
+        migrar = (DESPLEGAR / "migrar_datos.sh").read_text()
+        self.assertIn('"si"', migrar, "pide confirmación antes de reemplazar la base del servidor")
+        self.assertIn("rm -f /root/tflix-datos.tar.gz", migrar, "el paquete no se queda en el servidor")
 
 
 if __name__ == "__main__":

@@ -32,6 +32,19 @@ SSH te pedirá la contraseña una sola vez (o usará tu clave). La contraseña *
 2. Copia las copias de `/var/backups/tflix` **fuera del servidor** de vez en cuando; si se pierde el servidor se pierden con él.
 3. Actualizar: vuelve a lanzar el mismo comando. Restaurar una copia: `python3 scripts/copia_seguridad.py restaurar ARCHIVO --en /ruta/nueva` (ensayo aislado) y copiar `base/` e `imagenes/` a su sitio con la web parada.
 
+## Llevar tus datos al servidor
+
+Tu base local (cuentas, reseñas, listas, avisos…) y las fotos y banners de perfil se pueden pasar al servidor **después de desplegar**:
+
+```sh
+scripts/desplegar/migrar_datos.sh root@IP_DEL_SERVIDOR --excluir example@example.com
+```
+
+- Prepara en tu equipo un paquete con una copia coherente de la base (sin sesiones, caché ni colas) y solo las imágenes que siguen en uso. `--excluir` quita cuentas (y todo lo suyo) **del paquete**, nunca de tu base local: úsalo para las cuentas de prueba.
+- Te enseña qué cuentas viajan y pide confirmación: **reemplaza la base del servidor**, de la que antes se guarda una copia en `/var/backups/tflix`.
+- En el servidor verifica las huellas del paquete, pone la web en mantenimiento, sustituye base e imágenes, aplica migraciones pendientes y limpia cachés. Las sesiones se cierran: hay que volver a entrar.
+- Contiene datos personales de todas las cuentas (correos, contraseñas cifradas, fotos): viaja solo por SSH y el paquete se borra del servidor al terminar.
+
 ## Seguridad
 
 - **Cambia la contraseña de root** si la has compartido en algún sitio, y pasa a clave SSH:
