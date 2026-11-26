@@ -348,7 +348,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .perfil-lista-elemento { position: relative; }
 .quitar-de-lista, .boton-icono-suelto { display: grid; place-items: center; padding: var(--sp-2); border: 0; border-radius: var(--r-full); background: none; color: var(--text-2); cursor: pointer; }
 .boton-icono-suelto:hover { background: var(--surface-3); color: var(--text); }
-.quitar-de-lista { position: absolute; top: var(--sp-2); right: var(--sp-2); background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--text); opacity: 0; transition: opacity .2s; }
+.quitar-de-lista { position: absolute; top: var(--sp-2); right: var(--sp-2); z-index: 3; background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--text); opacity: 0; transition: opacity .2s; }
 .perfil-lista-elemento:hover .quitar-de-lista, .quitar-de-lista:focus-visible { opacity: 1; }
 @media (hover: none) { .quitar-de-lista { opacity: 1; } }
 .nueva-lista { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
