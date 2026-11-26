@@ -129,6 +129,14 @@ class PruebasKit(unittest.TestCase):
         self.assertIn("upload_max_filesize] = 12M", fpm, "el banner admite 10 MB")
         self.assertIn("display_errors] = off", fpm)
 
+    def test_el_servidor_conserva_las_dependencias_de_ejecucion_de_node(self):
+        import json
+        texto = self.leer("servidor.sh")
+        self.assertNotIn("rm -rf node_modules", texto, "search.mjs necesita undici en producción")
+        self.assertIn("npm prune --omit=dev", texto)
+        dependencias = json.load(open(RAIZ / "backend" / "package.json"))["dependencies"]
+        self.assertIn("undici", dependencias)
+
     def test_rsync_no_sube_secretos_ni_datos_ni_dependencias(self):
         texto = self.leer("desplegar.sh")
         for excluido in ("/.git/", "/backend/.env'", "/backend/vendor/", "/backend/node_modules/", "/backend/storage/", "/backend/database/*.sqlite*", "/copias/", "/backend/streaming/.env.motor"):

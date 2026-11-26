@@ -122,7 +122,7 @@ fi
 paso "Compilando la interfaz"
 npm ci --no-audit --no-fund --silent
 npm run build --silent
-rm -rf node_modules
+npm prune --omit=dev --no-audit --no-fund --silent  # conserva undici, que usa streaming/search.mjs en tiempo de ejecución
 
 paso "Migrando la base de datos y preparando cachés"
 php artisan migrate --force
