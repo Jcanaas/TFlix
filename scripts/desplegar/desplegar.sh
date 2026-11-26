@@ -22,6 +22,7 @@ if [ -n "$(git status --porcelain 2>/dev/null)" ]; then echo "Aviso: hay cambios
 control=$(mktemp -d)
 trap 'ssh -O exit -o ControlPath="$control/c" "$destino_ssh" 2>/dev/null || true; rm -rf "$control"' EXIT
 opciones=(-o StrictHostKeyChecking=accept-new -o ControlMaster=auto -o ControlPath="$control/c" -o ControlPersist=10m)
+[ -z "${TFLIX_SSH_CLAVE:-}" ] || opciones+=(-i "$TFLIX_SSH_CLAVE" -o IdentitiesOnly=yes)   # clave SSH concreta (sin contraseña)
 ejecutar() { ssh "${opciones[@]}" "$destino_ssh" "$@"; }
 
 echo "==> Conectando con $destino_ssh"

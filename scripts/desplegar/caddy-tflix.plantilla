@@ -1,0 +1,12 @@
+# >>> tflix (gestionado por el despliegue de TFlix)
+www.{{DOMINIO}} {
+	redir https://{{DOMINIO}}{uri} permanent
+}
+
+{{DOMINIO}} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8081 {
+		flush_interval -1
+	}
+}
+# <<< tflix

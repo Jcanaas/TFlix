@@ -142,6 +142,14 @@ class PruebasKit(unittest.TestCase):
         self.assertIn('update-alternatives --set php "/usr/bin/php$php_ver"', t)
         self.assertLess(t.index("update-alternatives --set php"), t.index("composer install"))
 
+    def test_si_caddy_ocupa_el_443_tflix_va_detras_de_el(self):
+        t = self.leer("servidor.sh")
+        self.assertIn('"caddy"', t)
+        self.assertIn("caddy validate", t)
+        self.assertLess(t.index("caddy validate"), t.index('cat /tmp/Caddyfile.tflix > "$caddyfile"'), "se valida antes de tocar el original")
+        self.assertIn("listen 127.0.0.1:8081", self.leer("nginx-interno.conf.plantilla"))
+        self.assertIn("reverse_proxy 127.0.0.1:8081", self.leer("caddy-tflix.plantilla"))
+
     def test_rsync_no_sube_secretos_ni_datos_ni_dependencias(self):
         texto = self.leer("desplegar.sh")
         for excluido in ("/.git/", "/backend/.env'", "/backend/vendor/", "/backend/node_modules/", "/backend/storage/", "/backend/database/*.sqlite*", "/copias/", "/backend/streaming/.env.motor"):

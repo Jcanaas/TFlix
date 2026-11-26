@@ -140,29 +140,52 @@ renderizar "$kit/php-fpm-tflix.conf.plantilla" "/etc/php/$php_ver/fpm/pool.d/tfl
 systemctl enable --now "php$php_ver-fpm" >/dev/null 2>&1
 systemctl restart "php$php_ver-fpm"
 
-paso "Comprobando que los puertos 80 y 443 están libres para nginx"
-for puerto in 80 443; do
-  ocupa=$(ss -ltnpH "sport = :$puerto" 2>/dev/null | grep -v '"nginx"' || true)
-  [ -z "$ocupa" ] || falla "El puerto $puerto lo usa otro programa (apache, otro nginx…):\n$ocupa\nPara o desactiva ese servicio y vuelve a lanzar el despliegue."
-done
-paso "Configurando nginx"
-renderizar "$kit/nginx-aplicacion.conf.plantilla" /etc/nginx/snippets/tflix-aplicacion.conf
-renderizar "$kit/nginx-http.conf.plantilla" /etc/nginx/sites-available/tflix "$dominios"
-ln -sf /etc/nginx/sites-available/tflix /etc/nginx/sites-enabled/tflix
-rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl reload nginx
-
-# ── 6. Certificado HTTPS ──────────────────────────────────────────────────────
-if [ "$certificado" = 1 ]; then
-  if [ ! -f "/etc/letsencrypt/live/$dominio/fullchain.pem" ]; then
-    paso "Pidiendo el certificado a Let's Encrypt"
-    args=(); for d in $dominios; do args+=(-d "$d"); done
-    certbot certonly --webroot -w /var/www/certbot "${args[@]}" --non-interactive --agree-tos -m "$CERTBOT_EMAIL" --deploy-hook "systemctl reload nginx"
-  fi
-  paso "Activando HTTPS"
-  renderizar "$kit/nginx-https.conf.plantilla" /etc/nginx/sites-available/tflix "$dominios"
+# Si Caddy ya sirve otras webs en este servidor, no se le quita el 80/443: TFlix va detrás de él.
+usa_caddy=$(ss -ltnpH "sport = :443" 2>/dev/null | awk '/"caddy"/{print "si"; exit}')
+if [ "${usa_caddy:-}" = si ]; then
+  paso "Caddy ya usa el 80/443: TFlix irá detrás de Caddy (HTTPS automático)"
+  renderizar "$kit/nginx-aplicacion.conf.plantilla" /etc/nginx/snippets/tflix-aplicacion.conf
+  renderizar "$kit/nginx-interno.conf.plantilla" /etc/nginx/sites-available/tflix "$dominios"
+  ln -sf /etc/nginx/sites-available/tflix /etc/nginx/sites-enabled/tflix
+  rm -f /etc/nginx/sites-enabled/default
+  nginx -t
+  systemctl enable nginx >/dev/null 2>&1
+  systemctl restart nginx
+  caddyfile=/etc/caddy/Caddyfile
+  cp -n "$caddyfile" "$caddyfile.bak-tflix" || true
+  awk '/^# >>> tflix/{salta=1} !salta{print} /^# <<< tflix/{salta=0}' "$caddyfile" > /tmp/Caddyfile.tflix
+  printf '\n' >> /tmp/Caddyfile.tflix
+  renderizar "$kit/caddy-tflix.plantilla" /tmp/caddy-bloque.tflix
+  cat /tmp/caddy-bloque.tflix >> /tmp/Caddyfile.tflix
+  caddy validate --config /tmp/Caddyfile.tflix --adapter caddyfile >/dev/null 2>&1 || falla "El Caddyfile resultante no es válido; no se ha tocado el original."
+  cat /tmp/Caddyfile.tflix > "$caddyfile"
+  rm -f /tmp/Caddyfile.tflix /tmp/caddy-bloque.tflix
+  systemctl reload caddy
+else
+  paso "Comprobando que los puertos 80 y 443 están libres para nginx"
+  for puerto in 80 443; do
+    ocupa=$(ss -ltnpH "sport = :$puerto" 2>/dev/null | grep -v '"nginx"' || true)
+    [ -z "$ocupa" ] || falla "El puerto $puerto lo usa otro programa (apache, otro nginx…):\n$ocupa\nPara o desactiva ese servicio y vuelve a lanzar el despliegue."
+  done
+  paso "Configurando nginx"
+  renderizar "$kit/nginx-aplicacion.conf.plantilla" /etc/nginx/snippets/tflix-aplicacion.conf
+  renderizar "$kit/nginx-http.conf.plantilla" /etc/nginx/sites-available/tflix "$dominios"
+  ln -sf /etc/nginx/sites-available/tflix /etc/nginx/sites-enabled/tflix
+  rm -f /etc/nginx/sites-enabled/default
   nginx -t && systemctl reload nginx
-  systemctl enable --now certbot.timer >/dev/null 2>&1 || true
+
+  # ── 6. Certificado HTTPS ──────────────────────────────────────────────────────
+  if [ "$certificado" = 1 ]; then
+    if [ ! -f "/etc/letsencrypt/live/$dominio/fullchain.pem" ]; then
+      paso "Pidiendo el certificado a Let's Encrypt"
+      args=(); for d in $dominios; do args+=(-d "$d"); done
+      certbot certonly --webroot -w /var/www/certbot "${args[@]}" --non-interactive --agree-tos -m "$CERTBOT_EMAIL" --deploy-hook "systemctl reload nginx"
+    fi
+    paso "Activando HTTPS"
+    renderizar "$kit/nginx-https.conf.plantilla" /etc/nginx/sites-available/tflix "$dominios"
+    nginx -t && systemctl reload nginx
+    systemctl enable --now certbot.timer >/dev/null 2>&1 || true
+  fi
 fi
 
 # ── 7. Motor de streaming (Docker, aislado) ───────────────────────────────────
@@ -192,7 +215,11 @@ touch /var/log/tflix-copia.log && chown www-data:www-data /var/log/tflix-copia.l
 paso "Comprobando"
 sleep 2
 esquema=http; [ "$certificado" = 1 ] && esquema=https
-codigo=$(curl -s -o /dev/null -w '%{http_code}' --resolve "$dominio:443:127.0.0.1" --resolve "$dominio:80:127.0.0.1" -k "$esquema://$dominio/" || true)
+codigo=000
+for intento in 1 2 3 4 5 6 7 8; do   # Caddy tarda unos segundos en obtener el certificado
+  codigo=$(curl -s -o /dev/null -w '%{http_code}' --resolve "$dominio:443:127.0.0.1" --resolve "$dominio:80:127.0.0.1" -k "$esquema://$dominio/" || true)
+  [ "$codigo" = 200 ] && break; sleep 4
+done
 echo "Respuesta de $esquema://$dominio/ → $codigo"
 echo "Motor: $(docker ps --format '{{.Names}} {{.Status}}' | grep tflix-motor || echo 'NO está en marcha')"
 [ "$codigo" = 200 ] || falla "La web no responde 200; revisa /var/log/nginx/error.log y /var/log/php-tflix.log."
