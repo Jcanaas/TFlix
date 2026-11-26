@@ -740,3 +740,24 @@ test('colorNombre da siempre el mismo color (0 a 3) a cada persona del chat', ()
     assert.equal(a.colorNombre(7), a.colorNombre(7));
     assert.deepEqual([null, undefined, 'x', 1.5, -5].map(a.colorNombre), [0, 0, 0, 0, 1]);
 });
+
+test('avisosNuevos y agregarToasts: solo lo posterior y sin leer, sin repetir y con tope de tres', () => {
+    const av = (id, leida = false) => ({ id, leida, tipo: 'seguidor' });
+    assert.equal(a.maxIdAviso([av(3), av(9), av(5)]), 9);
+    assert.equal(a.maxIdAviso([]), 0);
+    assert.equal(a.maxIdAviso(null), 0);
+    assert.equal(a.maxIdAviso([{ id: 'x' }, null]), 0);
+    assert.deepEqual(a.avisosNuevos([av(7), av(5), av(6, true), av(4)], 4).map((x) => x.id), [5, 7], 'sin leer, posteriores y de viejo a nuevo');
+    assert.deepEqual(a.avisosNuevos([av(1), av(2)], 2), []);
+    assert.deepEqual(a.avisosNuevos(null, 0), []);
+    assert.deepEqual(a.agregarToasts([av(1)], [av(1), av(2)]).map((x) => x.id), [1, 2], 'no se repite uno que ya está');
+    assert.deepEqual(a.agregarToasts([av(1), av(2), av(3)], [av(4)]).map((x) => x.id), [2, 3, 4], 'tope de tres: sale el más antiguo');
+    assert.deepEqual(a.agregarToasts([], [av(1), av(2), av(3), av(4), av(5)]).map((x) => x.id), [3, 4, 5]);
+    assert.deepEqual(a.agregarToasts(null, null), []);
+    assert.equal(a.INTERVALO_AVISOS_MS, 4000);
+});
+
+test('cada tipo de aviso tiene una acción clara en el toast', () => {
+    assert.deepEqual(['seguidor', 'resena', 'recomendacion', 'invitacion', 'sala', 'otro'].map(a.etiquetaAccionAviso),
+        ['Ver perfil', 'Ver título', 'Ver título', 'Ver invitación', 'Unirme a la sala', 'Abrir']);
+});

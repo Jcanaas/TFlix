@@ -1,0 +1,21 @@
+; Pool propio de TFlix. El vídeo se reenvía a través de PHP, así que cada reproducción ocupa un proceso durante todo el visionado.
+[tflix]
+user = www-data
+group = www-data
+listen = {{PHP_SOCK}}
+listen.owner = www-data
+listen.group = www-data
+pm = dynamic
+pm.max_children = 60
+pm.start_servers = 8
+pm.min_spare_servers = 4
+pm.max_spare_servers = 16
+pm.max_requests = 500
+request_terminate_timeout = 0
+php_admin_value[error_log] = /var/log/php-tflix.log
+php_admin_flag[log_errors] = on
+php_admin_value[upload_max_filesize] = 12M
+php_admin_value[post_max_size] = 24M
+php_admin_value[memory_limit] = 256M
+php_admin_value[max_execution_time] = 0
+php_admin_flag[display_errors] = off

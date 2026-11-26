@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [SesionStreaming::class], replace: [StartSession::class => IniciarSesion::class]);
+        // En producción nginx (en la misma máquina) termina el HTTPS: solo se hace caso a X-Forwarded-* si vienen de él.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);   // Sentry es opcional: sin DSN no envía nada (ver config/sentry.php)

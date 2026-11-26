@@ -48,9 +48,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .trailer-marco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .8s; }
 .trailer-marco.activo { opacity: 1; }
 /* Se amplía un 30 % para recortar fuera de la vista la barra de título y el logotipo que YouTube pinta encima. */
-.trailer { position: absolute; top: 50%; left: 50%; width: max(100vw, calc(78vh * 16 / 9)); height: max(56.25vw, 78vh); border: 0; transform: translate(-50%, -50%) scale(1.3); }
+/* El iframe se maquetea al doble y se reduce con scale: YouTube elige la calidad por el tamaño del marco y así pide 1080p en vez de 360p. */
+.trailer { position: absolute; top: 50%; left: 50%; width: max(200vw, calc(156vh * 16 / 9)); height: max(112.5vw, 156vh); border: 0; transform: translate(-50%, -50%) scale(.65); }
 .detalle-pagina .portada-fondo, .detalle-pagina .trailer-marco { bottom: auto; height: 85vh; }
-.detalle-pagina .trailer { width: max(100vw, calc(85vh * 16 / 9)); height: max(56.25vw, 85vh); }
+.detalle-pagina .trailer { width: max(200vw, calc(170vh * 16 / 9)); height: max(112.5vw, 170vh); }
 .detalle-pagina .trailer-sonido { top: calc(var(--sp-8) * 3); bottom: auto; }
 .trailer-sonido { position: absolute; right: calc(var(--sp-8) * 1.5); bottom: calc(var(--sp-8) * 2); z-index: 3; display: grid; place-items: center; width: calc(var(--sp-8) * 1.4); height: calc(var(--sp-8) * 1.4); border: solid thin var(--text-3); border-radius: var(--r-full); background: var(--bg); color: var(--text); font-size: var(--fs-md); cursor: pointer; }
 .boton[aria-pressed="true"] { border: solid thin var(--accent); color: var(--accent); }
@@ -348,7 +349,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .perfil-lista-elemento { position: relative; }
 .quitar-de-lista, .boton-icono-suelto { display: grid; place-items: center; padding: var(--sp-2); border: 0; border-radius: var(--r-full); background: none; color: var(--text-2); cursor: pointer; }
 .boton-icono-suelto:hover { background: var(--surface-3); color: var(--text); }
-.quitar-de-lista { position: absolute; top: var(--sp-2); right: var(--sp-2); background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--text); opacity: 0; transition: opacity .2s; }
+.quitar-de-lista { position: absolute; top: var(--sp-2); right: var(--sp-2); z-index: 3; background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--text); opacity: 0; transition: opacity .2s; }
 .perfil-lista-elemento:hover .quitar-de-lista, .quitar-de-lista:focus-visible { opacity: 1; }
 @media (hover: none) { .quitar-de-lista { opacity: 1; } }
 .nueva-lista { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
@@ -652,3 +653,15 @@ ul { margin: 0; padding: 0; list-style: none; }
   .visor.con-sala { grid-template-columns: minmax(0, 1fr); }
   .visor-sala { position: static; height: calc(var(--sp-8) * 18); }
 }
+
+/* Toasts de avisos instantáneos */
+.toasts { position: fixed; right: var(--sp-6); bottom: var(--sp-6); z-index: 60; display: grid; gap: var(--sp-2); width: min(calc(100vw - var(--sp-8)), calc(var(--sp-8) * 11)); }
+.toast { display: flex; align-items: stretch; border: solid thin var(--line); border-left: solid var(--sp-1) var(--accent); border-radius: var(--r); background: var(--surface-1); box-shadow: 0 var(--sp-2) var(--sp-6) var(--bg); animation: toast-entra .25s ease; }
+.toast-cuerpo { display: flex; flex: 1; align-items: center; gap: var(--sp-3); min-width: 0; padding: var(--sp-3) var(--sp-4); border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.toast-cuerpo span { display: grid; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.toast-cuerpo small { color: var(--accent); font-size: var(--fs-xs); font-weight: 700; }
+.toast-cuerpo:hover { background: var(--surface-3); }
+.toast-cerrar { display: grid; place-items: start center; padding: var(--sp-2); border: 0; background: none; color: var(--text-3); cursor: pointer; }
+.toast-cerrar:hover { color: var(--text); }
+.toast-cerrar .icono { width: var(--sp-3); height: var(--sp-3); }
+@keyframes toast-entra { from { opacity: 0; transform: translateY(var(--sp-3)); } to { opacity: 1; transform: none; } }

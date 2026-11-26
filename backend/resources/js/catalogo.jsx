@@ -63,7 +63,7 @@ function Trailer({ clave, alActivar, retraso = 300 }) {
             if (evento.origin !== ORIGEN_YOUTUBE || evento.source !== marco.current?.contentWindow) return;
             const estado = estadoYoutube(evento.data);
             const { tiempo, duracion } = tiempoYoutube(evento.data);
-            if (estado !== null) info.estado = estado;
+            if (estado !== null) { info.estado = estado; if (estado === 1) { ordenar('setPlaybackQualityRange', ['hd1080', 'hd1080']); ordenar('setPlaybackQuality', ['hd1080']); } }   // pide 1080p (YouTube lo respeta si hay ancho de banda)
             if (tiempo !== null) info.tiempo = tiempo;
             if (duracion !== null) info.duracion = duracion;
             setActivo(trailerVisible(info));

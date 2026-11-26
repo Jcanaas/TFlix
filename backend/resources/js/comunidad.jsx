@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icono } from './iconos.jsx';
-import { alternarVistoLocal, elementoLista, esVistoEn, obtenerLista, obtenerVistos, vaciarLista, vaciarVistos, claveItem, rutaDeClave, textoTamano, textoAviso, rutaAviso, textoContador, textoComentarios, textoMeGusta, esAdminRol } from './almacen.js';
+import { alternarVistoLocal, elementoLista, esVistoEn, obtenerLista, obtenerVistos, vaciarLista, vaciarVistos, claveItem, rutaDeClave, textoTamano, textoAviso, rutaAviso, textoContador, textoComentarios, textoMeGusta, esAdminRol, INTERVALO_AVISOS_MS, DURACION_TOAST_MS, maxIdAviso, avisosNuevos, agregarToasts, etiquetaAccionAviso } from './almacen.js';
 
 // Cuenta y reseñas de la comunidad. La sesión se comparte por contexto: el perfil de la cabecera, la ventana de acceso y las reseñas
 // del detalle usan el mismo usuario, sin formularios sueltos por la página.
@@ -244,16 +245,34 @@ export function BotonNotificaciones() {
     const [abierto, setAbierto] = useState(false);
     const [error, setError] = useState(false);
     const [errorSala, setErrorSala] = useState('');
+    const [toasts, setToasts] = useState([]);
     const marco = useRef(null);
+    const ultimoId = useRef(null);   // último aviso que el navegador ya conoce; null hasta la primera carga (lo que había antes no sale como toast)
 
     useEffect(() => {
-        if (!usuario) { setDatos({ notificaciones: [], no_leidas: 0 }); setAbierto(false); return undefined; }
+        if (!usuario) { setDatos({ notificaciones: [], no_leidas: 0 }); setAbierto(false); setToasts([]); ultimoId.current = null; return undefined; }
         let vigente = true;
-        const cargar = () => solicitar('/notificaciones').then((respuesta) => { if (vigente) { setDatos(respuesta); setError(false); } }).catch(() => { if (vigente) setError(true); });
+        const cargar = () => solicitar('/notificaciones').then((respuesta) => {
+            if (!vigente) return;
+            ultimoId.current = Math.max(ultimoId.current ?? 0, maxIdAviso(respuesta.notificaciones));
+            setDatos(respuesta); setError(false);
+        }).catch(() => { if (vigente) setError(true); });
+        // Sondeo ligero: pregunta solo por lo posterior al último aviso conocido y enseña un toast por cada uno, además de la campana.
+        const preguntar = () => {
+            if (document.hidden || ultimoId.current === null) return;
+            solicitar(`/notificaciones/nuevas?despues=${ultimoId.current}`).then((respuesta) => {
+                const nuevos = avisosNuevos(respuesta.notificaciones, ultimoId.current);
+                if (!vigente || !nuevos.length) return;
+                ultimoId.current = maxIdAviso(nuevos);
+                setDatos((actual) => ({ notificaciones: [...nuevos].reverse().concat(actual.notificaciones.filter((a) => !nuevos.some((n) => n.id === a.id))).slice(0, 30), no_leidas: respuesta.no_leidas }));
+                setToasts((actuales) => agregarToasts(actuales, nuevos));
+            }).catch(() => {});
+        };
         cargar();
         const reloj = setInterval(() => { if (!document.hidden) cargar(); }, 120000);
+        const rapido = setInterval(preguntar, INTERVALO_AVISOS_MS);
         window.addEventListener('focus', cargar);
-        return () => { vigente = false; clearInterval(reloj); window.removeEventListener('focus', cargar); };
+        return () => { vigente = false; clearInterval(reloj); clearInterval(rapido); window.removeEventListener('focus', cargar); };
     }, [usuario?.id]);
 
     useEffect(() => {
@@ -288,6 +307,7 @@ export function BotonNotificaciones() {
         }
         navegar(destino);
     }
+    const quitarToast = (id) => setToasts((actuales) => actuales.filter((t) => t.id !== id));
     async function leerTodas() {
         setDatos((actual) => ({ notificaciones: actual.notificaciones.map((n) => ({ ...n, leida: true })), no_leidas: 0 }));
         solicitar('/notificaciones/leidas', 'POST').catch(() => {});
@@ -314,6 +334,21 @@ export function BotonNotificaciones() {
                 </button>
             </li>)}</ul>
         </div>}
+        {toasts.length > 0 && createPortal(<div className="toasts" role="region" aria-label="Avisos nuevos">
+            {toasts.map((aviso) => <ToastAviso key={aviso.id} aviso={aviso} alAbrir={() => { quitarToast(aviso.id); abrirAviso(aviso); }} alCerrar={() => quitarToast(aviso.id)} />)}
+        </div>, document.body)}
+    </div>;
+}
+
+// Un aviso emergente: se cierra solo a los segundos; al pulsarlo lleva a lo que avisa (y lo marca como leído).
+function ToastAviso({ aviso, alAbrir, alCerrar }) {
+    useEffect(() => { const t = setTimeout(alCerrar, DURACION_TOAST_MS); return () => clearTimeout(t); }, [aviso.id]);
+    return <div className="toast" role="status">
+        <button type="button" className="toast-cuerpo" onClick={alAbrir}>
+            <Avatar usuario={aviso.actor} className="perfil-avatar-pequeno" />
+            <span><strong>{textoAviso(aviso)}</strong><small>{etiquetaAccionAviso(aviso.tipo)}</small></span>
+        </button>
+        <button type="button" className="toast-cerrar" onClick={alCerrar} aria-label="Cerrar aviso"><Icono nombre="cerrar" /></button>
     </div>;
 }
 

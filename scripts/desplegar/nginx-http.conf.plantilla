@@ -1,0 +1,11 @@
+# TFlix (fase sin certificado): sirve la aplicación por HTTP y deja pasar la validación de Let's Encrypt.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name {{DOMINIOS}};
+    server_tokens off;
+
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+
+    include /etc/nginx/snippets/tflix-aplicacion.conf;
+}

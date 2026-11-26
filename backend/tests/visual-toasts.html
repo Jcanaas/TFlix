@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobación de toasts</title></head>
+<body>
+<main class="seccion"><h1>Películas y series</h1><div id="aplicacion-catalogo"></div></main>
+<script type="module">
+const solicitar = window.fetch.bind(window);
+window.__minis = [];
+const conCuenta = new URLSearchParams(window.location.search).has('cuenta');
+const marcasCuenta = [];
+const manifiesto = await (await solicitar('/backend/public/build/manifest.json')).json();
+const css = document.createElement('link');
+css.rel = 'stylesheet';
+css.href = '/backend/public/build/' + manifiesto['resources/css/app.css'].file;
+document.head.append(css);
+window.fetch = async (url, opciones = {}) => {
+    const ruta = String(url);
+    if (ruta.startsWith('/catalogo/peliculas')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 0, peliculas: []});
+    if (ruta.startsWith('/catalogo/anime?')) return Response.json({pagina: 1, total_paginas: 1, total_resultados: 1, resultados: [{id: '12345678', tipo: 'serie', catalogo: 'anime', titulo: 'Una serie de prueba', poster: null, fecha_estreno: '2024'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678/temporadas/1')) return Response.json({numero: 1, episodios: [{numero: 1, nombre: 'El comienzo'}, {numero: 2, nombre: 'El siguiente'}]});
+    if (ruta.startsWith('/catalogo/anime/detalle/12345678')) return Response.json({tipo: 'serie', catalogo: 'anime', id: '12345678', titulo: 'Una serie de prueba', poster: null, sinopsis: 'Sinopsis de prueba.', fecha_estreno: '2024', temporadas: [{numero: 1, nombre: 'Temporada 1'}]});
+    if (ruta.startsWith('/catalogo/fuentes')) return Response.json({fuentes: [{proveedor: 'nyaa', id: '1', nombre: 'Una serie de prueba 1080p', idioma: 'desconocido', calidad: '1080p', tamano: 1024, semillas: 4, pack: false, referencia: 'referencia-de-prueba'}], proveedores: [{nombre: 'Torrentio', estado: 'ok'}, {nombre: 'Fuentes adicionales', estado: 'ok'}]});
+    if (ruta.includes('/video/0/miniaturas?ventana=')) {
+        window.__minis.push(ruta);
+        const lienzo = document.createElement('canvas'); lienzo.width = 1920; lienzo.height = 90;
+        const g = lienzo.getContext('2d');
+        for (let i = 0; i < 12; i++) { g.fillStyle = `hsl(${i * 30} 70% 50%)`; g.fillRect(i * 160, 0, 160, 90); }
+        const blob = await new Promise((r) => lienzo.toBlob(r, 'image/jpeg'));
+        return new Response(blob, {status: 200, headers: {'Content-Type': 'image/jpeg'}});
+    }
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/usuario') return Response.json({usuario: {id: 1, name: 'Admin de prueba', email: 'admin@example.com', puede_administrar: true}});
+    if (ruta === '/comunidad/actividad') return Response.json({actividad: []});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    const actor = (id, name) => ({id, name, avatar_url: null});
+    const aviso = (id, tipo, clave, titulo, quien) => ({id, tipo, clave, titulo, leida: (window.__leidas || []).includes(id), fecha: '2026-11-26', actor: quien});
+    const inicial = () => [aviso(1, 'seguidor', null, null, actor(9, 'Ana'))];
+    const llegados = () => [
+        ...(window.__llegan ? [aviso(2, 'sala', 'abcd1234', 'Origen', actor(5, 'Beto')), aviso(3, 'seguidor', null, null, actor(6, 'Carla'))] : []),
+        ...(window.__llegan2 ? [aviso(4, 'recomendacion', 'tmdb-pelicula-27205', 'Origen', actor(7, 'Dani'))] : [])];
+    const sinLeer = () => [...inicial(), ...llegados()].filter((a) => !a.leida).length;
+    if (ruta === '/comunidad/notificaciones') return Response.json({no_leidas: sinLeer(), notificaciones: [...llegados().reverse(), ...inicial()]});
+    if (ruta.startsWith('/comunidad/notificaciones/nuevas?despues=')) { const desde = Number(ruta.split('=')[1]); window.__sondeos = (window.__sondeos || 0) + 1; return Response.json({no_leidas: sinLeer(), notificaciones: llegados().filter((a) => a.id > desde && !a.leida)}); }
+    if (/^\/comunidad\/notificaciones\/\d+\/leida$/.test(ruta) && opciones.method === 'PATCH') { (window.__leidas ||= []).push(Number(ruta.match(/(\d+)/)[1])); return Response.json({leida: true}); }
+    if (ruta === '/comunidad/salas/abcd1234/unirse' && opciones.method === 'POST') { window.__unido = true; return Response.json({codigo: 'abcd1234', clave: 'tmdb-pelicula-42', titulo: 'Origen', anfitrion: 5, soy_anfitrion: false, miembros: [{id: 1, name: 'Admin de prueba', avatar_url: null}], estado: {tiempo: 0, pausado: true, actualizado: 0, ahora: 0}, mensajes: []}); }
+    if (ruta.startsWith('/catalogo/detalle/')) return Response.json({tipo: 'pelicula', id: 42, titulo: 'Una película de ejemplo', poster: null, sinopsis: 'x', fecha_estreno: '2024-01-01', temporadas: []});
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/usuario') return Response.json({usuario: {id: 1, name: 'Admin de prueba', email: 'admin@example.com', puede_administrar: true}});
+    if (ruta === '/comunidad/actividad') return Response.json({actividad: []});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    if (ruta === '/comunidad/usuarios/9') return Response.json({perfil: {id: 9, name: 'Ana', estado: null, avatar_url: null, banner_url: null, miembro_desde: '2026-01-01', seguidores: [], siguiendo: [], amigos: [], listas: [], resenas: [], relacion: {propio: false, lo_sigo: false, me_sigue: true}}});
+    if (ruta === '/comunidad/notificaciones') return Response.json({no_leidas: window.__sin_leer ?? 2, notificaciones: [
+        {id: 2, tipo: 'resena', clave: 'tmdb-pelicula-27205', titulo: 'Origen', leida: (window.__leidas || []).includes(2), fecha: '2026-11-24', actor: {id: 8, name: 'Beto', avatar_url: null}},
+        {id: 1, tipo: 'seguidor', clave: null, titulo: null, leida: (window.__leidas || []).includes(1), fecha: '2026-11-23', actor: {id: 9, name: 'Ana', avatar_url: null}}]});
+    if (/^\/comunidad\/notificaciones\/\d+\/leida$/.test(ruta) && opciones.method === 'PATCH') { (window.__leidas ||= []).push(Number(ruta.match(/(\d+)/)[1])); window.__sin_leer = 2 - window.__leidas.length; return Response.json({leida: true}); }
+    if (ruta === '/comunidad/notificaciones/leidas' && opciones.method === 'POST') { window.__todas = true; return Response.json({no_leidas: 0}); }
+    if (ruta === '/comunidad/csrf') return Response.json({csrf_token: 'csrf-prueba'});
+    if (ruta === '/comunidad/usuario') return Response.json({usuario: {id: 1, name: 'Admin de prueba', email: 'admin@example.com', puede_administrar: true}});
+    if (ruta === '/comunidad/actividad') return Response.json({actividad: []});
+    if (ruta === '/comunidad/porque-viste') return Response.json({filas: []});
+    if (ruta.startsWith('/catalogo/estrenos-semana')) return Response.json({resultados: []});
+    if (ruta === '/comunidad/ajustes/almacenamiento') return Response.json(window.__resto ? {activas: {carpetas: 1, bytes: 4096}, inactivas: {carpetas: 0, bytes: 0}, eliminables: {carpetas: 0, bytes: 0}, minimo_segundos: 600} : {activas: {carpetas: 1, bytes: 4096}, inactivas: {carpetas: 2, bytes: 20480}, eliminables: {carpetas: 1, bytes: 8192}, minimo_segundos: 600});
+    if (ruta === '/comunidad/ajustes/almacenamiento/limpiar' && opciones.method === 'POST') { window.__resto = true; window.__limpiezas = (window.__limpiezas || 0) + 1; return Response.json({borradas: 1, bytes: 8192}); }
+    if (ruta === '/comunidad/listas') return Response.json({listas: []});
+    if (ruta === '/comunidad/vistos') return Response.json({vistos: []});
+    if (ruta === '/comunidad/vistos/anime-serie-12345678') {
+        marcasCuenta.push({metodo: opciones.method, ...JSON.parse(opciones.body)});
+        return Response.json({visto: opciones.method === 'PUT'});
+    }
+    if (ruta.startsWith('/comunidad/')) return Response.json({resenas: []});
+    if (ruta === '/reproducciones' && opciones.method === 'POST') return Response.json({id: 'id-de-prueba', estado: 'preparando'});
+    if (ruta === '/reproducciones/id-de-prueba' && opciones.method === 'DELETE') return new Response(null, {status: 204});
+    return solicitar(url, opciones);
+};
+class EventSourceFalsa extends EventTarget {
+    static CLOSED = 2;
+    readyState = 1;
+    constructor(url) {
+        super();
+        this.url = url;
+        setTimeout(() => this.dispatchEvent(new MessageEvent('progress', {data: JSON.stringify({progress: 0.25, downloaded: 1024, speed: 128, peers: 3, elapsed: 1})})), 0);
+        setTimeout(() => this.dispatchEvent(new MessageEvent('ready', {data: JSON.stringify({url: '/backend/streaming/pruebas/video.mp4', videos: [{indice: 0, tamano: 207072, tipo: 'video/mp4'}], elapsed: 1})})), 50);
+    }
+    close() { this.readyState = EventSourceFalsa.CLOSED; }
+}
+window.EventSource = EventSourceFalsa;
+let fase = 0;
+const boton = (texto, ambito = document) => [...ambito.querySelectorAll('button')].find((b) => b.textContent.includes(texto));
+const campana = () => document.querySelector('button.avisos-boton');
+const toasts = () => [...document.querySelectorAll('.toast')];
+const ok = (texto) => { const r = document.createElement('p'); r.className = 'flujo-verificado'; r.hidden = true; r.textContent = texto; document.body.append(r); fase = 99; clearInterval(reloj); };
+const comprobar = () => {
+    if (fase === 0) {
+        const salto = boton('Saltar guía', document.querySelector('dialog[open]') ?? document.createElement('div'));
+        if (salto) { salto.click(); return; }
+        if (!campana() || !campana().getAttribute('aria-label')?.includes('1 sin leer')) return;
+        window.__t0 = performance.now(); fase++;
+        return;
+    }
+    if (fase === 1) {   // lo que ya había antes no sale como toast: se espera a que haya sondeos y siga sin haberlos
+        if ((window.__sondeos || 0) < 1) return;
+        if (toasts().length) throw new Error('Lo anterior a la carga no debe salir como toast');
+        window.__llegan = true; window.__t1 = performance.now(); fase++;
+        return;
+    }
+    if (fase === 2) {   // llegan dos avisos: dos toasts y la campana al día
+        if (toasts().length < 2) return;
+        if (performance.now() - window.__t1 > 9000) throw new Error('Tardó demasiado: ' + (performance.now() - window.__t1));
+        const t = toasts().map((x) => x.textContent);
+        if (toasts().length !== 2 || !t[0].includes('Beto te invita a ver «Origen» juntos') || !t[0].includes('Unirme a la sala') || !t[1].includes('Carla te ha empezado a seguir') || !t[1].includes('Ver perfil')) throw new Error('Toasts: ' + t.join(' | '));
+        if (!campana().getAttribute('aria-label').includes('3 sin leer')) throw new Error('Campana: ' + campana().getAttribute('aria-label'));
+        fase++; boton('Unirme a la sala', toasts()[0]).click();
+        return;
+    }
+    if (fase === 3) {   // pulsar el toast de la sala: entra, navega y lo marca como leído
+        if (!window.__unido || location.pathname !== '/pelicula/42' || !location.search.includes('sala=abcd1234')) return;
+        if (!(window.__leidas || []).includes(2)) return;
+        if (toasts().length !== 1) throw new Error('Debe quedar un toast');
+        fase++; document.querySelector('.toast-cerrar').click();
+        return;
+    }
+    if (fase === 4) {
+        if (toasts().length) return;
+        window.__llegan2 = true; window.__t2 = performance.now(); fase++;
+        return;
+    }
+    if (fase === 5) {   // un toast nuevo se cierra solo
+        if (!toasts().length) return;
+        if (!toasts()[0].textContent.includes('Dani te recomienda «Origen»') || !toasts()[0].textContent.includes('Ver título')) throw new Error('Toast: ' + toasts()[0].textContent);
+        window.__t3 = performance.now(); fase++;
+        return;
+    }
+    if (fase === 6) {
+        if (toasts().length) { if (performance.now() - window.__t3 > 9000) throw new Error('El toast no se cierra solo'); return; }
+        const espera = performance.now() - window.__t3;
+        if (espera < 4000) throw new Error('Se cerró demasiado pronto: ' + espera);
+        campana().click(); fase++;
+        return;
+    }
+    if (fase === 7) {
+        const lista = [...document.querySelectorAll('.avisos-lista button')].map((b) => b.textContent);
+        if (lista.length < 4) return;
+        if (!lista[0].includes('Dani te recomienda «Origen»') || !lista[1].includes('Carla te ha empezado a seguir') || !lista[2].includes('Beto te invita')) throw new Error('Orden de la campana: ' + lista.join(' | '));
+        ok('TOASTS: aviso instantáneo además de la campana: correcto');
+    }
+};
+const reloj = setInterval(() => { window.__fase = fase;
+    try { comprobar(); }
+    catch (error) { document.body.dataset.error = error.message; clearInterval(reloj); }
+}, 50);
+setTimeout(() => { if (fase !== 99) document.body.dataset.faseIncompleta = fase; clearInterval(reloj); }, 70000);
+const script = document.createElement('script');
+script.type = 'module';
+script.src = '/backend/public/build/' + manifiesto['resources/js/app.js'].file;
+document.body.append(script);
+</script>
+</body>
+</html>

@@ -603,3 +603,18 @@ export function permisosSobre(yo, objetivo) {
 
 // Cada persona del chat tiene siempre el mismo color (uno de cuatro, según su id), como en Twitch.
 export const colorNombre = (id) => (Number.isSafeInteger(id) ? Math.abs(id) % 4 : 0);
+
+// ── Toasts de avisos instantáneos ──────────────────────────────────────────────
+export const INTERVALO_AVISOS_MS = 4000;   // cada cuánto se pregunta por avisos nuevos (solo con la pestaña a la vista)
+export const DURACION_TOAST_MS = 6000;
+export const MAX_TOASTS = 3;
+export const maxIdAviso = (avisos) => (Array.isArray(avisos) ? avisos.reduce((m, a) => (Number.isSafeInteger(a?.id) && a.id > m ? a.id : m), 0) : 0);
+// De lo que devuelve el servidor, lo que merece un toast: posterior al último conocido y sin leer, del más viejo al más nuevo.
+export const avisosNuevos = (avisos, ultimoId) => (Array.isArray(avisos) ? avisos.filter((a) => Number.isSafeInteger(a?.id) && a.id > ultimoId && !a.leida).sort((a, b) => a.id - b.id) : []);
+// Se enseñan como mucho MAX_TOASTS a la vez: al llegar uno más sale el más antiguo; no se repite uno que ya está.
+export const agregarToasts = (toasts, nuevos) => {
+    const actuales = Array.isArray(toasts) ? toasts : [];
+    const sinRepetir = (Array.isArray(nuevos) ? nuevos : []).filter((n) => !actuales.some((t) => t.id === n.id));
+    return [...actuales, ...sinRepetir].slice(-MAX_TOASTS);
+};
+export const etiquetaAccionAviso = (tipo) => ({ seguidor: 'Ver perfil', resena: 'Ver título', recomendacion: 'Ver título', invitacion: 'Ver invitación', sala: 'Unirme a la sala' }[tipo] ?? 'Abrir');
