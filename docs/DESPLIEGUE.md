@@ -14,7 +14,7 @@ Pensado para un servidor **Debian 12** con dominio propio (por defecto `tflix.es
 CERTBOT_EMAIL=tu@correo scripts/desplegar/desplegar.sh root@IP_DEL_SERVIDOR
 ```
 
-SSH te pedirá la contraseña una sola vez (o usará tu clave). La contraseña **no pasa por los scripts**. Sin certificado (para probar antes de que el DNS esté listo): añade `--sin-certificado`. Otras variables: `TFLIX_DOMINIO`, `TFLIX_DESTINO` (por defecto `/var/www/tflix`), `TFLIX_PHP` (por defecto 8.5) y `TFLIX_IP_PUBLICA` si el servidor está detrás de NAT.
+SSH te pedirá la contraseña una sola vez (o usará tu clave). La contraseña **no pasa por los scripts**. Sin certificado (para probar antes de que el DNS esté listo): añade `--sin-certificado`. Otras variables: `TFLIX_DOMINIO`, `TFLIX_DESTINO` (por defecto `/var/www/tflix`), `TFLIX_PHP` (por defecto 8.5; si no existe usa 8.4) y `TFLIX_IP_PUBLICA` si el servidor está detrás de NAT.
 
 ## Qué hace
 
@@ -43,7 +43,7 @@ SSH te pedirá la contraseña una sola vez (o usará tu clave). La contraseña *
 | Síntoma | Qué mirar |
 | --- | --- |
 | «resuelve a … y este servidor es …» | El DNS aún no apunta aquí, o el servidor está tras NAT (`TFLIX_IP_PUBLICA`). |
-| No hay PHP 8.5 | `TFLIX_PHP=8.4 …` (el proyecto pide 8.3 o superior). |
+| No hay PHP | El script usa 8.5 o, si no existe, 8.4 (el proyecto necesita 8.4.1 o superior). Si ninguna está en los repositorios del servidor, hay que instalarla a mano. |
 | 502 | `systemctl status php8.5-fpm` y `/var/log/php-tflix.log`. |
 | No se reproduce vídeo | `docker ps` (debe estar `tflix-motor`) y `docker logs tflix-motor`. |
 | El certificado no se emite | Puertos 80 y 443 abiertos y el DNS correcto; límites de Let's Encrypt si se repite mucho. |

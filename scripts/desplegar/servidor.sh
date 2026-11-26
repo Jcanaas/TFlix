@@ -44,13 +44,19 @@ echo "Dominios: $dominios"
 paso "Instalando paquetes del sistema"
 apt-get install -y -qq ca-certificates curl gnupg git rsync unzip sqlite3 nginx certbot ufw fail2ban cron docker.io python3 >/dev/null
 
-if ! apt-cache policy "php$php_ver-fpm" 2>/dev/null | grep -q 'Candidate: [0-9]'; then
+tiene_php() { apt-cache policy "php$1-fpm" 2>/dev/null | grep -q 'Candidate: [0-9]'; }
+if ! tiene_php "$php_ver" && ! tiene_php 8.4; then
   paso "Añadiendo el repositorio de PHP de Ondřej Surý"
   curl -fsSL https://packages.sury.org/php/apt.gpg -o /usr/share/keyrings/deb.sury.org-php.gpg
   echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ $VERSION_CODENAME main" > /etc/apt/sources.list.d/php-sury.list
   apt-get update -qq
 fi
-apt-cache policy "php$php_ver-fpm" | grep -q 'Candidate: [0-9]' || falla "No hay PHP $php_ver en los repositorios. Prueba otra versión con TFLIX_PHP=8.4 (el proyecto pide 8.3 o superior)."
+# El proyecto pide PHP 8.4.1 o superior (alguna dependencia lo exige): se usa la versión pedida o, si no existe, la más nueva disponible.
+elegida=""
+for candidata in "$php_ver" 8.5 8.4; do if tiene_php "$candidata"; then elegida=$candidata; break; fi; done
+[ -n "$elegida" ] || falla "No hay PHP 8.4 ni 8.5 en los repositorios de este servidor (el proyecto necesita 8.4.1 o superior)."
+[ "$elegida" = "$php_ver" ] || echo "PHP $php_ver no está disponible: se usará PHP $elegida."
+php_ver=$elegida
 paso "Instalando PHP $php_ver"
 apt-get install -y -qq "php$php_ver-fpm" "php$php_ver-cli" "php$php_ver-sqlite3" "php$php_ver-mbstring" "php$php_ver-xml" "php$php_ver-curl" "php$php_ver-zip" "php$php_ver-opcache" >/dev/null
 
@@ -122,6 +128,11 @@ renderizar "$kit/php-fpm-tflix.conf.plantilla" "/etc/php/$php_ver/fpm/pool.d/tfl
 systemctl enable --now "php$php_ver-fpm" >/dev/null 2>&1
 systemctl restart "php$php_ver-fpm"
 
+paso "Comprobando que los puertos 80 y 443 están libres para nginx"
+for puerto in 80 443; do
+  ocupa=$(ss -ltnpH "sport = :$puerto" 2>/dev/null | grep -v '"nginx"' || true)
+  [ -z "$ocupa" ] || falla "El puerto $puerto lo usa otro programa (apache, otro nginx…):\n$ocupa\nPara o desactiva ese servicio y vuelve a lanzar el despliegue."
+done
 paso "Configurando nginx"
 renderizar "$kit/nginx-aplicacion.conf.plantilla" /etc/nginx/snippets/tflix-aplicacion.conf
 renderizar "$kit/nginx-http.conf.plantilla" /etc/nginx/sites-available/tflix "$dominios"
