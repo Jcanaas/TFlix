@@ -1,0 +1,2 @@
+# Copia diaria de la base de datos y de las imágenes de perfil (se conservan las 7 últimas).
+0 3 * * * www-data cd {{RUTA}} && python3 scripts/copia_seguridad.py copiar --destino /var/backups/tflix >> /var/log/tflix-copia.log 2>&1

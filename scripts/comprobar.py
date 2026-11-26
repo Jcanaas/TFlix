@@ -11,6 +11,7 @@ comandos = [
     ([sys.executable, "-m", "unittest", "scripts.test_arrancar_tflix"], raiz),
     ([sys.executable, "-m", "unittest", "scripts.test_preparar_entorno_motor"], raiz),
     ([sys.executable, "-m", "unittest", "scripts.test_copia_seguridad"], raiz),
+    ([sys.executable, "-m", "unittest", "scripts.test_desplegar"], raiz),
     ([sys.executable, "scripts/check_tokens.py"], raiz),
     ([sys.executable, "-m", "unittest", "test_stream_proxy"], raiz),
     (["npm", "test"], backend / "streaming"),

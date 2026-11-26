@@ -1,0 +1,40 @@
+# Comparte las dos fases: raíz de Laravel, PHP-FPM y las reglas de streaming.
+root {{RUTA}}/backend/public;
+index index.php;
+charset utf-8;
+client_max_body_size 24m;   # fotos hasta 5 MB y banners hasta 10 MB (PHP admite 24 MB por petición)
+
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+gzip on;
+gzip_types text/css application/javascript application/json image/svg+xml application/manifest+json;
+
+location / { try_files $uri /index.php?$query_string; }
+
+# Recursos con huella: caché larga. El service worker y el manifiesto, siempre revalidados.
+location ~ ^/(build|iconos)/ { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+location = /sw.js { add_header Cache-Control "no-cache"; try_files $uri =404; }
+location = /manifest.webmanifest { add_header Cache-Control "no-cache"; try_files $uri =404; }
+
+# El vídeo pasa por PHP: sin búferes y con tiempo de sobra para que el flujo no se corte.
+location ~ ^/reproducciones/ {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME {{RUTA}}/backend/public/index.php;
+    fastcgi_param SCRIPT_NAME /index.php;
+    fastcgi_pass unix:{{PHP_SOCK}};
+    fastcgi_buffering off;
+    fastcgi_read_timeout 3600s;
+    fastcgi_send_timeout 3600s;
+}
+
+location ~ ^/index\.php(/|$) {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+    fastcgi_pass unix:{{PHP_SOCK}};
+    fastcgi_read_timeout 120s;
+}
+
+# Ningún otro .php se ejecuta y los archivos ocultos (.env, .git…) no se sirven.
+location ~ \.php$ { return 404; }
+location ~ /\.(?!well-known) { deny all; }
