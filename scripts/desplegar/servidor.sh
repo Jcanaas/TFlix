@@ -202,7 +202,7 @@ fi
 
 # ── 8. Cortafuegos, fail2ban y copias ─────────────────────────────────────────
 paso "Cortafuegos, fail2ban y copia diaria"
-puerto_ssh=$(sshd -T 2>/dev/null | awk '$1=="port"{print $2; exit}'); puerto_ssh=${puerto_ssh:-22}
+puerto_ssh=$(sshd -T 2>/dev/null | awk '$1=="port"{print $2}' | head -n1 || true); puerto_ssh=${puerto_ssh:-22}
 ufw allow "$puerto_ssh/tcp" >/dev/null && ufw allow 80/tcp >/dev/null && ufw allow 443/tcp >/dev/null
 ufw default deny incoming >/dev/null && ufw default allow outgoing >/dev/null
 ufw --force enable >/dev/null
