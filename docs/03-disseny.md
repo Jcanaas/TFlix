@@ -162,7 +162,7 @@ La API es JSON y comparte la sesión de Laravel (cookie + token CSRF: `GET /comu
 | `GET /catalogo/fuentes` | Fuentes de reproducción de un título/episodio |
 | `GET /catalogo/subtitulos` · `/{id}` | Búsqueda y descarga de subtítulos |
 | `GET /catalogo/bso?q=` | Álbumes de bandas sonoras por título de película (iTunes Search; caché 6 h) |
-| `GET /catalogo/bso/youtube?q=` | Vídeo largo e incrustable de YouTube con la banda sonora (clave en el servidor, caché 24 h) |
+| `GET /catalogo/bso/pista?nombre=&artista=&album=&duracion_ms=` | Audio oficial de YouTube de **una** pista: solo se acepta un vídeo incrustable cuyo título nombra la pista y cuya duración coincide (±3 s), sin remixes ni versiones. Clave en el servidor; caché 30 días (1 día si no hay) |
 | `GET /catalogo/bso/{id}` | Pistas de un álbum con duración y fragmento de 30 s |
 
 ### Reproducción (`routes/web.php`)

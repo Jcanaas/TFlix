@@ -20,7 +20,7 @@
 - Reproducción en *streaming* con progreso, subtítulos (OpenSubtitles), conversión de audio, velocidad, miniaturas en la barra y «Seguir viendo».
 - Comunidad: cuenta, reseñas con «me gusta» y comentarios, favoritos, listas (también compartidas), seguidores y amigos, avisos instantáneos y salas para ver con amigos con chat.
 - Roles: usuario, administrador y superadmin (moderación de reseñas, gestión de cuentas y película destacada del inicio).
-- **BSO:** busca la banda sonora de una película y escucha las pistas (fragmentos de 30 s de Apple Music y canciones enteras desde YouTube).
+- **BSO:** busca la banda sonora de una película y escucha las pistas (cada pista entera con su audio oficial de YouTube; si no lo hay, fragmento de 30 s de Apple Music).
 - Directorio de personas dentro de **Social**, con búsqueda y botón de seguir.
 - Instalable como aplicación (PWA) y adaptada al móvil.
 

@@ -43,13 +43,13 @@ La pestaña **BSO** del menú busca la banda sonora de una película. Escribe el
 
 ![Resultados de la búsqueda de bandas sonoras](capturas/11-bso-resultados-escritorio.png)
 
-En el álbum verás **todas las pistas** con su duración. Pulsa una para escuchar un **fragmento de 30 segundos** (es lo que ofrece Apple Music como vista previa) y vuelve a pulsar para pausar; la barra verde marca el avance. **Escuchar la banda sonora** encadena las pistas una tras otra.
+En el álbum verás **todas las pistas** con su duración. Pulsa una y suena **entera**, con su audio oficial de YouTube: TFlix solo acepta un vídeo cuyo título y duración coinciden con los de la pista del álbum, así que no salen versiones ni remixes. Vuelve a pulsar para pausar; la barra verde marca el avance y, al terminar, pasa sola a la siguiente. **Escuchar la banda sonora** empieza por la primera pista.
 
 ![Álbum de una banda sonora sonando](capturas/12-bso-album-escritorio.png)
 
-**¿Quieres oír las canciones enteras?** Pulsa **Escuchar canciones enteras**: TFlix busca un vídeo de YouTube con la banda sonora completa y lo muestra dentro de la página, sin necesidad de cuenta. Si no es la banda sonora que buscabas, hay un enlace para abrirlo en YouTube.
+Si una pista no tiene audio oficial en YouTube, suena solo el **fragmento de 30 s** de Apple Music y la propia pista te lo indica.
 
-> **Límites:** las pistas de la lista suenan 30 s (lo que ofrece Apple gratis); el vídeo de YouTube suena entero pero no se separa por pistas. TFlix aún no indica en qué minuto de la película aparece cada pista.
+> **Límites:** la primera vez que suena una pista tarda un momento en buscar su audio oficial, y TFlix aún no indica en qué minuto de la película aparece cada pista.
 
 ### Controles del reproductor
 

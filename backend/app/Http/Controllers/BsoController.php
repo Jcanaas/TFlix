@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /** Bandas sonoras de películas: álbumes y pistas con vista previa de 30 s (API pública de búsqueda de iTunes, sin clave). */
 class BsoController extends Controller
@@ -71,51 +72,117 @@ class BsoController extends Controller
     }
 
     /**
-     * Vídeo de YouTube (largo e incrustable) con la banda sonora, para oír las canciones enteras sin cuenta.
-     * La clave de la API nunca sale del servidor y la respuesta se guarda un día para ahorrar cuota.
+     * Audio oficial de YouTube de UNA pista: se busca por título, artista y álbum y solo se acepta un vídeo incrustable cuyo título
+     * nombre la pista y cuya duración coincida con la de la pista del álbum (así no salen versiones, ediciones ni remixes).
+     * La clave de la API nunca sale del servidor; el resultado se guarda para ahorrar cuota.
      */
-    public function youtube(Request $peticion): JsonResponse
+    public function pista(Request $peticion): JsonResponse
     {
-        $consulta = trim((string) $peticion->query('q', ''));
-        if (mb_strlen($consulta) < 2 || mb_strlen($consulta) > 150) {
-            return response()->json(['error' => 'Escribe entre 2 y 150 caracteres.'], 422);
+        $nombre = trim((string) $peticion->query('nombre', ''));
+        $artista = trim((string) $peticion->query('artista', ''));
+        $album = trim((string) $peticion->query('album', ''));
+        $duracion = $peticion->query('duracion_ms');
+        if ($nombre === '' || mb_strlen($nombre) > 150 || mb_strlen($artista) > 100 || mb_strlen($album) > 150
+            || ($duracion !== null && (! is_numeric($duracion) || (int) $duracion < 1000 || (int) $duracion > 7_200_000))) {
+            return response()->json(['error' => 'Datos de la pista no válidos.'], 422);
         }
         $clave = config('services.youtube.key');
         if (! is_string($clave) || $clave === '') {
             return response()->json(['error' => 'La reproducción completa no está configurada en este servidor.'], 503);
         }
 
-        $guardado = Cache::get('bso-youtube-'.sha1(mb_strtolower($consulta)));
-        $resultado = is_array($guardado) ? $guardado : null;
-        if ($resultado === null) {
-            try {
-                // Primero un vídeo largo (el álbum entero) que se pueda incrustar; si no hay, cualquier vídeo incrustable.
-                foreach (['long', 'any'] as $duracion) {
-                    $respuesta = Http::withHeaders(['x-goog-api-key' => $clave])->withoutRedirecting()->connectTimeout(5)->timeout(10)
-                        ->get('https://www.googleapis.com/youtube/v3/search', [
-                            'part' => 'snippet', 'type' => 'video', 'q' => $consulta.' full soundtrack', 'maxResults' => 1,
-                            'videoEmbeddable' => 'true', 'videoSyndicated' => 'true', 'videoDuration' => $duracion, 'safeSearch' => 'moderate',
-                        ]);
-                    if (! $respuesta->successful()) {
-                        return response()->json(['error' => 'YouTube no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
-                    }
-                    $item = $respuesta->object()->items[0] ?? null;
-                    $id = $item->id->videoId ?? null;
-                    if (is_string($id) && preg_match('/\A[A-Za-z0-9_-]{6,64}\z/', $id) === 1) {
-                        $resultado = ['tipo' => 'video', 'id' => $id, 'titulo' => is_string($item->snippet->title ?? null) ? $item->snippet->title : ''];
-                        break;
-                    }
-                }
-            } catch (ConnectionException) {
-                return response()->json(['error' => 'YouTube no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
-            }
-            if ($resultado === null) {
-                return response()->json(['error' => 'No hemos encontrado esa banda sonora completa en YouTube.'], 404);
-            }
-            Cache::put('bso-youtube-'.sha1(mb_strtolower($consulta)), $resultado, now()->addDay());
+        $cache = 'bso-pista-'.sha1(mb_strtolower("$nombre|$artista|$album|".(int) $duracion));
+        $guardado = Cache::get($cache);
+        if (is_array($guardado)) {
+            return $guardado === [] ? response()->json(['error' => 'No hay audio oficial completo de esta pista.'], 404) : response()->json($guardado);
         }
 
-        return response()->json($resultado);
+        try {
+            $busqueda = Http::withHeaders(['x-goog-api-key' => $clave])->withoutRedirecting()->connectTimeout(5)->timeout(10)
+                ->get('https://www.googleapis.com/youtube/v3/search', [
+                    'part' => 'snippet', 'type' => 'video', 'q' => trim("$nombre $artista $album"), 'maxResults' => 8, 'videoEmbeddable' => 'true', 'videoSyndicated' => 'true',
+                ]);
+            $ids = $busqueda->successful() ? collect($busqueda->object()->items ?? [])->map(fn ($i) => $i->id->videoId ?? null)
+                ->filter(fn ($id): bool => is_string($id) && preg_match('/\A[A-Za-z0-9_-]{6,64}\z/', $id) === 1)->values()->all() : null;
+            if ($ids === null) {
+                return response()->json(['error' => 'YouTube no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
+            }
+            $detalles = $ids === [] ? null : Http::withHeaders(['x-goog-api-key' => $clave])->withoutRedirecting()->connectTimeout(5)->timeout(10)
+                ->get('https://www.googleapis.com/youtube/v3/videos', ['part' => 'snippet,contentDetails,status', 'id' => implode(',', $ids)]);
+        } catch (ConnectionException) {
+            return response()->json(['error' => 'YouTube no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
+        }
+        if ($detalles !== null && ! $detalles->successful()) {
+            return response()->json(['error' => 'YouTube no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
+        }
+
+        $elegido = $this->mejorAudio($detalles?->object()->items ?? [], $nombre, $artista, $duracion === null ? null : (int) $duracion);
+        Cache::put($cache, $elegido ?? [], now()->addDays($elegido === null ? 1 : 30));
+
+        return $elegido === null ? response()->json(['error' => 'No hay audio oficial completo de esta pista.'], 404) : response()->json($elegido);
+    }
+
+    /**
+     * @param  array<int, mixed>  $videos
+     * @return array{id: string, titulo: string, canal: string, oficial: bool}|null
+     */
+    private function mejorAudio(array $videos, string $nombre, string $artista, ?int $duracionMs): ?array
+    {
+        $pista = $this->normalizar(preg_replace('/\s*[(\[].*?[)\]]/u', '', $nombre) ?? $nombre);
+        $artista = $this->normalizar($artista);
+        $candidatos = [];
+        foreach ($videos as $v) {
+            if (! is_object($v) || ! is_string($v->id ?? null) || ($v->status->embeddable ?? false) !== true) {
+                continue;
+            }
+            $titulo = (string) ($v->snippet->title ?? '');
+            $canal = (string) ($v->snippet->channelTitle ?? '');
+            $normalizado = $this->normalizar($titulo);
+            if ($pista === '' || ! str_contains($normalizado, $pista) || $this->esVersion($normalizado, $this->normalizar($nombre))) {
+                continue;
+            }
+            $segundos = $this->segundos((string) ($v->contentDetails->duration ?? ''));
+            $diferencia = $duracionMs === null || $segundos === null ? null : abs($segundos - $duracionMs / 1000);
+            $oficial = (bool) preg_match('/- topic\z/i', $canal);
+            // Con duración conocida debe coincidir (±3 s); sin ella solo se acepta el canal automático «- Topic» del propio artista.
+            if (($duracionMs !== null && ($diferencia === null || $diferencia > 3)) || ($duracionMs === null && ! $oficial)) {
+                continue;
+            }
+            $candidatos[] = [
+                'id' => $v->id, 'titulo' => $titulo, 'canal' => $canal, 'oficial' => $oficial,
+                'puntos' => ($oficial ? 100 : 0) + ($artista !== '' && str_contains($this->normalizar($canal), $artista) ? 50 : 0) - (int) round(($diferencia ?? 0) * 10),
+            ];
+        }
+        usort($candidatos, fn (array $a, array $b): int => $b['puntos'] <=> $a['puntos']);
+
+        return $candidatos === [] ? null : array_diff_key($candidatos[0], ['puntos' => 1]);
+    }
+
+    private function esVersion(string $titulo, string $nombreNormalizado): bool
+    {
+        foreach (['remix', 'cover', 'live', 'edit', 'sped up', 'slowed', 'reverb', '8d', 'nightcore', 'karaoke', 'tutorial', 'piano', 'guitar', 'reaction', 'trailer', 'scene', 'mashup', 'bass boosted', 'acoustic', 'orchestral version', 'epic version'] as $palabra) {
+            if (preg_match('/\b'.preg_quote($palabra, '/').'\b/u', $titulo) === 1 && preg_match('/\b'.preg_quote($palabra, '/').'\b/u', $nombreNormalizado) !== 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function normalizar(string $texto): string
+    {
+        $texto = mb_strtolower(Str::ascii($texto));
+
+        return trim(preg_replace('/[^a-z0-9]+/', ' ', $texto) ?? '');
+    }
+
+    private function segundos(string $iso): ?int
+    {
+        if (preg_match('/\APT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?\z/', $iso, $m) !== 1) {
+            return null;
+        }
+
+        return (int) ($m[1] ?? 0) * 3600 + (int) ($m[2] ?? 0) * 60 + (int) ($m[3] ?? 0);
     }
 
     private function resumenAlbum(object $a): array

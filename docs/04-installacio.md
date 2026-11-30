@@ -43,7 +43,7 @@ Opcionales (la aplicación funciona sin ellos, con menos funciones):
 | Variable | Para qué |
 | --- | --- |
 | `OPENSUBTITLES_API_KEY`, `OPENSUBTITLES_USERNAME`, `OPENSUBTITLES_PASSWORD` | Subtítulos online |
-| `YOUTUBE_API_KEY` | Clave gratuita de la YouTube Data API v3 para oír las canciones enteras de la BSO (sin ella, solo los fragmentos de 30 s) |
+| `YOUTUBE_API_KEY` | Clave gratuita de la YouTube Data API v3 para oír las pistas enteras de la BSO (sin ella, solo los fragmentos de 30 s). Cada pista nueva consume ~101 unidades de la cuota diaria de 10 000 |
 | `TFLIX_STREAM_TRACKER_URLS` | Trackers de confianza (URLs *announce* separadas por comas, sin *passkeys*) |
 | `SENTRY_LARAVEL_DSN` | Informes de errores con Sentry |
 | `TFLIX_STREAM_MAX_SESIONES` (en `backend/streaming/.env.motor`) | Tope de reproducciones simultáneas (sin tope por defecto) |

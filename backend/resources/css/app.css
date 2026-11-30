@@ -649,10 +649,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 .bso-nombre { display: grid; gap: var(--sp-1); min-width: 0; }
 .bso-nombre small { color: var(--text-3); font-size: var(--fs-xs); }
 .bso-progreso { position: absolute; right: 0; bottom: 0; left: 0; height: var(--sp-1); background: linear-gradient(to right, var(--accent) calc(var(--avance) * 1%), transparent 0); }
-.bso-completo { display: grid; gap: var(--sp-3); }
-.bso-completo iframe { width: 100%; height: calc(var(--sp-8) * 14); border: 0; border-radius: var(--r); background: var(--surface-1); }
-.bso-completo p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
-.bso-completo a { color: var(--accent); }
+.bso-reproductor { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: calc(var(--sp-8) * 20); overflow: hidden; border-radius: var(--r); background: var(--surface-1); }
+.bso-reproductor > div, .bso-reproductor iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.bso-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .bso-creditos { margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
 @media (max-width: 800px) { .bso { padding: calc(var(--sp-8) * 4 + var(--sp-4)) var(--sp-4) var(--sp-8); } .bso-ficha img, .bso-ficha > .bso-sin-portada { width: calc(var(--sp-8) * 4); } }
 

@@ -87,57 +87,83 @@ class BsoTest extends TestCase
         $this->getJson('/catalogo/bso?q=El señor de los anillos')->assertOk()->assertJsonCount(1, 'albumes');
     }
 
-    public function test_youtube_busca_un_video_largo_incrustable_con_la_clave_en_cabecera_y_no_la_expone(): void
+    private function video(string $id, string $titulo, string $canal, string $duracion, bool $incrustable = true): array
+    {
+        return ['id' => $id, 'snippet' => ['title' => $titulo, 'channelTitle' => $canal], 'contentDetails' => ['duration' => $duracion], 'status' => ['embeddable' => $incrustable]];
+    }
+
+    private function fakeYoutube(array $videos): void
+    {
+        Http::fake([
+            'www.googleapis.com/youtube/v3/search*' => Http::response(['items' => array_map(fn (array $v): array => ['id' => ['videoId' => $v['id']]], $videos)]),
+            'www.googleapis.com/youtube/v3/videos*' => Http::response(['items' => $videos]),
+        ]);
+    }
+
+    private function pista(array $extra = []): string
+    {
+        return '/catalogo/bso/pista?'.http_build_query($extra + ['nombre' => 'Eclipse', 'artista' => 'Hans Zimmer', 'album' => 'Dune: Part Two', 'duracion_ms' => 313952]);
+    }
+
+    public function test_pista_elige_el_audio_oficial_con_la_misma_duracion_y_no_expone_la_clave(): void
     {
         config(['services.youtube.key' => 'clave-secreta-de-prueba']);
-        Http::fake(['www.googleapis.com/*' => Http::response(['items' => [['id' => ['videoId' => 'abc123XYZ_-'], 'snippet' => ['title' => 'Dune Part Two OST (Full Album)']]]])]);
+        $this->fakeYoutube([
+            $this->video('remix00001', 'Eclipse (Remix) - Hans Zimmer', 'DJ X', 'PT5M14S'),
+            $this->video('largo00001', 'Eclipse - Hans Zimmer (extended)', 'Otro', 'PT9M1S'),
+            $this->video('bueno00001', 'Dune: Part Two Soundtrack | Eclipse - Hans Zimmer | WaterTower', 'WaterTower Music', 'PT5M13S'),
+        ]);
 
-        $r = $this->getJson('/catalogo/bso/youtube?q=Dune Part Two Hans Zimmer')->assertOk()
-            ->assertJsonPath('tipo', 'video')->assertJsonPath('id', 'abc123XYZ_-');
+        $r = $this->getJson($this->pista())->assertOk()->assertJsonPath('id', 'bueno00001');
 
         $this->assertStringNotContainsString('clave-secreta-de-prueba', $r->getContent());
-        Http::assertSent(fn (Request $p) => $p->hasHeader('x-goog-api-key', 'clave-secreta-de-prueba') && ! str_contains($p->url(), 'clave-secreta-de-prueba')
-            && $p['videoEmbeddable'] === 'true' && $p['videoDuration'] === 'long');
-        $this->getJson('/catalogo/bso/youtube?q=dune part two hans zimmer')->assertOk();
-        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $p) => str_contains($p->url(), '/search') && $p->hasHeader('x-goog-api-key', 'clave-secreta-de-prueba') && ! str_contains($p->url(), 'clave-secreta-de-prueba') && $p['videoEmbeddable'] === 'true');
     }
 
-    public function test_youtube_acepta_un_video_de_cualquier_duracion_si_no_hay_uno_largo(): void
+    public function test_pista_prefiere_el_canal_topic_del_artista(): void
     {
         config(['services.youtube.key' => 'k']);
-        Http::fake(['www.googleapis.com/*' => Http::sequence()
-            ->push(['items' => []])
-            ->push(['items' => [['id' => ['videoId' => 'dQw4w9WgXcQ'], 'snippet' => ['title' => 'Tema principal']]]])]);
+        $this->fakeYoutube([
+            $this->video('fan0000001', 'Eclipse - Hans Zimmer', 'Un fan', 'PT5M14S'),
+            $this->video('topic00001', 'Eclipse', 'Hans Zimmer - Topic', 'PT5M14S'),
+        ]);
 
-        $this->getJson('/catalogo/bso/youtube?q=Interstellar')->assertOk()->assertJsonPath('id', 'dQw4w9WgXcQ');
-        Http::assertSent(fn (Request $p) => $p['videoDuration'] === 'any');
+        $this->getJson($this->pista())->assertOk()->assertJsonPath('id', 'topic00001')->assertJsonPath('oficial', true);
     }
 
-    public function test_youtube_sin_clave_o_con_consulta_invalida_no_llama_al_servicio(): void
+    public function test_pista_rechaza_versiones_duraciones_distintas_y_videos_no_incrustables(): void
+    {
+        config(['services.youtube.key' => 'k']);
+        $this->fakeYoutube([
+            $this->video('live000001', 'Eclipse live - Hans Zimmer', 'X', 'PT5M14S'),
+            $this->video('dur0000001', 'Eclipse - Hans Zimmer', 'X', 'PT7M0S'),
+            $this->video('noinc00001', 'Eclipse - Hans Zimmer', 'Hans Zimmer - Topic', 'PT5M14S', false),
+            $this->video('otra000001', 'Otra canción - Hans Zimmer', 'Hans Zimmer - Topic', 'PT5M14S'),
+        ]);
+
+        $this->getJson($this->pista())->assertNotFound();
+        $this->getJson($this->pista())->assertNotFound();
+        Http::assertSentCount(2);   // la segunda respuesta sale de la caché
+    }
+
+    public function test_pista_sin_clave_o_con_datos_invalidos_no_llama_al_servicio(): void
     {
         Http::fake();
         config(['services.youtube.key' => '']);
+        $this->getJson($this->pista())->assertStatus(503);
 
-        $this->getJson('/catalogo/bso/youtube?q=Dune')->assertStatus(503);
         config(['services.youtube.key' => 'k']);
-        $this->getJson('/catalogo/bso/youtube?q=a')->assertStatus(422);
+        $this->getJson('/catalogo/bso/pista?nombre=')->assertStatus(422);
+        $this->getJson($this->pista(['duracion_ms' => 'abc']))->assertStatus(422);
         Http::assertNothingSent();
     }
 
-    public function test_youtube_con_cuota_agotada_responde_502(): void
+    public function test_pista_con_cuota_agotada_responde_502(): void
     {
         config(['services.youtube.key' => 'k']);
         Http::fake(['www.googleapis.com/*' => Http::response(['error' => 'cuota'], 403)]);
 
-        $this->getJson('/catalogo/bso/youtube?q=Dune')->assertStatus(502);
-    }
-
-    public function test_youtube_descarta_identificadores_no_validos(): void
-    {
-        config(['services.youtube.key' => 'k']);
-        Http::fake(['www.googleapis.com/*' => Http::response(['items' => [['id' => ['videoId' => 'no valido!'], 'snippet' => []]]])]);
-
-        $this->getJson('/catalogo/bso/youtube?q=Dune')->assertNotFound();
+        $this->getJson($this->pista())->assertStatus(502);
     }
 
     public function test_album_lista_las_pistas_ordenadas_con_vista_previa_valida(): void

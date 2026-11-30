@@ -44,7 +44,7 @@ Los requisitos se expresan como historias de usuario con criterios de aceptació
 
 | ID | Historia | Criterios de aceptación |
 | --- | --- | --- |
-| U22 | Como **visitante** quiero buscar la banda sonora de una película y escuchar sus pistas. | • La pestaña **BSO** busca álbumes por el título de la película.<br>• Desde la ficha de un título, «Banda sonora» abre la búsqueda ya rellena.<br>• Cada álbum muestra todas sus pistas con su duración y un fragmento de 30 s que se puede reproducir y pausar.<br>• «Escuchar la banda sonora» encadena las pistas.<br>• «Escuchar canciones enteras» incrusta un vídeo de YouTube con la banda sonora completa, sin necesidad de cuenta.<br>• Si el servicio de música falla, se muestra un mensaje claro. |
+| U22 | Como **visitante** quiero buscar la banda sonora de una película y escuchar sus pistas enteras. | • La pestaña **BSO** busca álbumes por el título de la película.<br>• Desde la ficha de un título, «Banda sonora» abre la búsqueda ya rellena.<br>• Cada álbum muestra todas sus pistas con su duración.<br>• Al pulsar una pista suena **entera** con su audio oficial de YouTube, solo si el título coincide con la pista y su duración con la del álbum (±3 s): nunca versiones, ediciones ni remixes.<br>• Si no hay audio oficial, suena el fragmento de 30 s de Apple Music y se avisa.<br>• «Escuchar la banda sonora» encadena las pistas.<br>• Si el servicio falla, se muestra un mensaje claro. |
 | U23 | Como **usuario** quiero ver a todas las personas de TFlix y seguirlas. | • En **Social → Personas** se listan todas las cuentas (24 por página), con búsqueda por nombre.<br>• Cada persona tiene botón Seguir/Siguiendo; la propia cuenta aparece como «Tú».<br>• No se expone el correo de nadie. |
 | U18 | Como **usuario** quiero listas compartidas con colaboradores. | • Invitación con aceptar/rechazar; ambos editan la lista. |
 | U19 | Como **usuario** quiero recomendar un título a un amigo. | • Solo a amigos mutuos; llega como aviso. |
@@ -57,7 +57,7 @@ Los requisitos se expresan como historias de usuario con criterios de aceptació
 - Guardar en la cuenta (y no en el navegador) las listas que se muestran en el inicio.
 - Idiomas de interfaz distintos del español.
 - Indicar **en qué minuto de la película suena cada pista**: no existe una fuente pública fiable de ese dato. Se podría hacer con aportaciones de los usuarios (requiere una tabla nueva).
-- Pistas completas servidas por TFlix: no se pueden ofrecer sin licencia; se incrusta el reproductor de YouTube (que las reproduce enteras) y no se alojan ni se descargan audios.
+- Alojar o descargar audios completos: no se puede sin licencia; las pistas enteras las reproduce el propio reproductor de YouTube.
 
 ## Requisitos no funcionales
 

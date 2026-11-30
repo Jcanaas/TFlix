@@ -1,15 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icono } from './iconos.jsx';
 
-// Pestaña «BSO»: busca la banda sonora de una película y permite escuchar las pistas (fragmentos de 30 s de Apple Music y canciones enteras desde YouTube).
+// Pestaña «BSO»: busca la banda sonora de una película y reproduce cada pista ENTERA con su audio oficial de YouTube
+// (se acepta solo el vídeo cuyo título y duración coinciden con la pista del álbum). Si no hay audio oficial, suena el fragmento de 30 s de Apple Music.
 const minutos = (ms) => (Number.isFinite(ms) ? `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}` : '');
+const segundos = (s) => minutos(s * 1000);
 
 async function pedir(ruta) {
     let respuesta;
     try { respuesta = await fetch(ruta, { headers: { Accept: 'application/json' } }); } catch { throw new Error('No se pudo conectar. Revisa tu conexión.'); }
     const datos = await respuesta.json().catch(() => ({}));
-    if (!respuesta.ok) throw new Error(datos.error ?? 'No se pudo cargar la música. Prueba de nuevo en un rato.');
+    if (!respuesta.ok) { const fallo = new Error(datos.error ?? 'No se pudo cargar la música. Prueba de nuevo en un rato.'); fallo.estado = respuesta.status; throw fallo; }
     return datos;
+}
+
+// API de reproductor de YouTube: se carga una sola vez.
+let promesaYoutube = null;
+function cargarYoutube() {
+    if (window.YT?.Player) return Promise.resolve(window.YT);
+    promesaYoutube ??= new Promise((resolver, rechazar) => {
+        const previa = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { previa?.(); resolver(window.YT); };
+        const guion = document.createElement('script');
+        guion.src = 'https://www.youtube.com/iframe_api';
+        guion.onerror = () => { promesaYoutube = null; rechazar(new Error('No se pudo cargar YouTube.')); };
+        document.head.append(guion);
+    });
+    return promesaYoutube;
 }
 
 export default function Bso({ consultaInicial = '' }) {
@@ -19,14 +36,30 @@ export default function Bso({ consultaInicial = '' }) {
     const [cargando, setCargando] = useState(false);
     const [error, setError] = useState('');
     const [actual, setActual] = useState(-1);
+    const [modo, setModo] = useState('');            // 'completo' (YouTube) | 'fragmento' (Apple Music, 30 s)
     const [sonando, setSonando] = useState(false);
+    const [preparando, setPreparando] = useState(-1);
     const [avance, setAvance] = useState(0);
-    const [completo, setCompleto] = useState(null);   // { tipo, id } de YouTube: las canciones enteras, sin cuenta
-    const [buscandoCompleto, setBuscandoCompleto] = useState(false);
     const audio = useRef(null);
+    const contenedor = useRef(null);
+    const reproductor = useRef(null);
+    const resueltas = useRef(new Map());              // pista → audio oficial ya buscado (o null si no hay)
+    const peticion = useRef(0);                       // descarta respuestas de una pista que ya no es la elegida
+    const actualRef = useRef(-1);                     // pista en curso, legible desde los eventos de YouTube
+    const ultimo = useRef({});                        // funciones de la última renderización, para los eventos de YouTube
 
     useEffect(() => { if (consultaInicial.trim().length >= 2) buscar(consultaInicial); }, []);
-    useEffect(() => () => audio.current?.pause(), []);
+    useEffect(() => { ultimo.current = { alTerminar }; });
+    useEffect(() => () => { audio.current?.pause(); destruirYoutube(); }, []);
+    useEffect(() => {   // la barra de avance del audio de YouTube se consulta cada medio segundo
+        if (modo !== 'completo' || !sonando) return undefined;
+        const reloj = setInterval(() => {
+            const p = reproductor.current;
+            const total = p?.getDuration?.();
+            if (total) setAvance(p.getCurrentTime() / total);
+        }, 500);
+        return () => clearInterval(reloj);
+    }, [modo, sonando]);
 
     async function buscar(consulta) {
         const q = consulta.trim();
@@ -36,42 +69,95 @@ export default function Bso({ consultaInicial = '' }) {
     }
 
     async function abrirAlbum(id) {
-        setCargando(true); setError(''); parar();
+        setCargando(true); setError(''); parar(); resueltas.current = new Map();
         try { setAbierto(await pedir(`/catalogo/bso/${id}`)); } catch (fallo) { setError(fallo.message); } finally { setCargando(false); }
     }
 
-    function parar() { setCompleto(null); audio.current?.pause(); setActual(-1); setSonando(false); setAvance(0); }
+    function destruirYoutube() { try { reproductor.current?.destroy?.(); } catch { /* ya no existe */ } reproductor.current = null; }
 
-    function tocar(indice) {
-        setCompleto(null);
-        const pista = abierto?.pistas[indice];
-        if (!pista?.vista_previa || !audio.current) return;
-        if (indice === actual) { if (audio.current.paused) audio.current.play().catch(() => {}); else audio.current.pause(); return; }
-        setActual(indice); setAvance(0);
-        audio.current.src = pista.vista_previa;
+    function fijarActual(indice) { actualRef.current = indice; setActual(indice); }
+
+    function parar() {
+        peticion.current += 1;
+        audio.current?.pause(); destruirYoutube();
+        fijarActual(-1); setModo(''); setSonando(false); setAvance(0); setPreparando(-1);
+    }
+
+    async function audioOficial(indice, datos) {
+        const pista = datos.pistas[indice];
+        if (resueltas.current.has(pista.nombre)) return resueltas.current.get(pista.nombre);
+        const consulta = new URLSearchParams({ nombre: pista.nombre, artista: pista.artista || datos.album.artista, album: datos.album.nombre, ...(pista.duracion_ms ? { duracion_ms: pista.duracion_ms } : {}) });
+        try {
+            const encontrado = await pedir(`/catalogo/bso/pista?${consulta}`);
+            resueltas.current.set(pista.nombre, encontrado);
+            return encontrado;
+        } catch (fallo) {
+            if (fallo.estado === 404) resueltas.current.set(pista.nombre, null);   // no existe: no se vuelve a buscar
+            return null;
+        }
+    }
+
+    async function ponerYoutube(id) {
+        const YT = await cargarYoutube();
+        if (reproductor.current) { reproductor.current.loadVideoById(id); return; }
+        const hueco = document.createElement('div');   // YouTube sustituye este elemento por su iframe; React no lo gestiona
+        contenedor.current.replaceChildren(hueco);
+        await new Promise((listo) => {
+            reproductor.current = new YT.Player(hueco, {
+                videoId: id, width: '100%', height: '100%',
+                playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+                events: {
+                    onReady: () => listo(),
+                    onStateChange: (evento) => {
+                        if (evento.data === 1) setSonando(true);
+                        else if (evento.data === 2) setSonando(false);
+                        else if (evento.data === 0) ultimo.current.alTerminar();
+                    },
+                },
+            });
+        });
+    }
+
+    // Pulsar la pista actual la pausa o reanuda; otra pista la busca (audio oficial entero) y la reproduce.
+    async function tocar(indice, datos = abierto) {
+        if (!datos) return;
+        if (indice === actual && modo) {
+            if (modo === 'completo') { if (sonando) reproductor.current.pauseVideo(); else reproductor.current.playVideo(); }
+            else if (audio.current.paused) audio.current.play().catch(() => {}); else audio.current.pause();
+            return;
+        }
+        const turno = ++peticion.current;
+        setError(''); setPreparando(indice); setAvance(0);
+        audio.current?.pause(); reproductor.current?.pauseVideo?.();
+        const oficial = await audioOficial(indice, datos);
+        if (turno !== peticion.current) return;
+        setPreparando(-1); fijarActual(indice);
+        if (oficial) {
+            setModo('completo');
+            try { await ponerYoutube(oficial.id); return; } catch { /* sin YouTube: se usa el fragmento */ }
+            if (turno !== peticion.current) return;
+        }
+        const previa = datos.pistas[indice].vista_previa;
+        if (!previa) { setModo(''); fijarActual(-1); setError('Esta pista no tiene audio disponible.'); return; }
+        setModo('fragmento');
+        audio.current.src = previa;
         audio.current.play().catch(() => setError('El navegador no ha permitido reproducir el audio. Pulsa de nuevo.'));
     }
 
-    async function alternarCompleto() {
-        if (completo) { setCompleto(null); return; }
-        audio.current?.pause();
-        setBuscandoCompleto(true); setError('');
-        try { setCompleto(await pedir(`/catalogo/bso/youtube?q=${encodeURIComponent(`${abierto.album.nombre} ${abierto.album.artista}`)}`)); } catch (fallo) { setError(fallo.message); } finally { setBuscandoCompleto(false); }
-    }
-
     function alTerminar() {
-        const siguiente = abierto.pistas.findIndex((p, i) => i > actual && p.vista_previa);
-        if (siguiente >= 0) tocar(siguiente); else parar();
+        const indice = actualRef.current;
+        if (indice >= 0 && indice + 1 < (abierto?.pistas.length ?? 0)) { tocar(indice + 1); return; }
+        setModo(''); setSonando(false); setAvance(0); fijarActual(-1);
     }
 
-    const primera = abierto?.pistas.findIndex((p) => p.vista_previa) ?? -1;
     const pista = actual >= 0 ? abierto?.pistas[actual] : null;
+    const cuadro = modo === 'completo' ? 'bso-reproductor' : 'bso-reproductor bso-oculto';
 
     return <div className="bso">
         <header className="bso-cabecera">
             <div>
                 <h2>Bandas sonoras</h2>
-                <p className="social-subtitulo">Busca una película y escucha las pistas de su banda sonora.</p>
+                <p className="social-subtitulo">Busca una película y escucha las pistas de su banda sonora, enteras.</p>
             </div>
             <form className="directorio-buscar" role="search" onSubmit={(evento) => { evento.preventDefault(); buscar(texto); }}>
                 <label htmlFor="bso-consulta" className="solo-lectores">Buscar la banda sonora de una película</label>
@@ -96,7 +182,7 @@ export default function Bso({ consultaInicial = '' }) {
         {!abierto && albumes === null && !cargando && !error && <div className="social-vacio">
             <Icono nombre="musica" />
             <h3>¿Qué banda sonora quieres escuchar?</h3>
-            <p>Escribe el título de una película y pulsa Buscar. Verás sus álbumes y podrás escuchar un fragmento de cada pista.</p>
+            <p>Escribe el título de una película y pulsa Buscar. Verás sus álbumes y podrás escuchar cada pista entera.</p>
         </div>}
 
         {!abierto && albumes && albumes.length > 0 && <ul className="bso-albumes" aria-label="Álbumes encontrados">{albumes.map((a) => <li key={a.id}>
@@ -113,23 +199,20 @@ export default function Bso({ consultaInicial = '' }) {
                 <div>
                     <h3>{abierto.album.nombre}</h3>
                     <p className="social-subtitulo">{abierto.album.artista}{abierto.album.anio ? ` · ${abierto.album.anio}` : ''} · {abierto.pistas.length} pistas</p>
-                    <button type="button" className="boton boton-principal" disabled={primera < 0} onClick={() => tocar(primera)}><Icono nombre="reproducir" /> Escuchar la banda sonora</button>
-                    <button type="button" className="boton boton-secundario" aria-pressed={!!completo} disabled={buscandoCompleto} onClick={alternarCompleto}><Icono nombre="musica" /> {completo ? 'Cerrar el reproductor completo' : buscandoCompleto ? 'Buscando…' : 'Escuchar canciones enteras'}</button>
+                    <button type="button" className="boton boton-principal" disabled={abierto.pistas.length === 0 || preparando >= 0} onClick={() => tocar(0)}><Icono nombre="reproducir" /> Escuchar la banda sonora</button>
                 </div>
             </div>
-            {completo && <div className="bso-completo">
-                <iframe title={`Reproductor de YouTube: ${completo.titulo || abierto.album.nombre}`} loading="lazy" allow="autoplay; encrypted-media; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen
-                    src={completo.tipo === 'playlist' ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(completo.id)}` : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(completo.id)}`} />
-                <p>Suenan las canciones enteras desde YouTube. Si no es la banda sonora que buscabas, <a href={completo.tipo === 'playlist' ? `https://www.youtube.com/playlist?list=${encodeURIComponent(completo.id)}` : `https://www.youtube.com/watch?v=${encodeURIComponent(completo.id)}`} target="_blank" rel="noopener noreferrer">ábrela en YouTube</a>.</p>
-            </div>}
+            <div className={cuadro} aria-hidden={modo !== 'completo'}><div ref={contenedor} /></div>
             <ol className="bso-pistas">{abierto.pistas.map((p, i) => <li key={`${p.numero}-${p.nombre}`} className={i === actual ? 'bso-actual' : undefined}>
-                <button type="button" className="bso-pista" disabled={!p.vista_previa} onClick={() => tocar(i)} aria-label={`${i === actual && sonando ? 'Pausar' : 'Escuchar'} ${p.nombre}`} aria-pressed={i === actual && sonando}>
+                <button type="button" className="bso-pista" disabled={preparando >= 0 && preparando !== i} onClick={() => tocar(i)}
+                    aria-label={`${i === actual && sonando ? 'Pausar' : 'Escuchar'} ${p.nombre}`} aria-pressed={i === actual && sonando}>
                     <span className="bso-numero"><Icono nombre={i === actual && sonando ? 'pausa' : 'reproducir'} /></span>
-                    <span className="bso-nombre"><strong>{p.nombre}</strong><small>{p.vista_previa ? `Fragmento de 30 s · pista completa ${minutos(p.duracion_ms)}` : 'Sin vista previa disponible'}</small></span>
+                    <span className="bso-nombre"><strong>{p.nombre}</strong>
+                        <small>{preparando === i ? 'Buscando el audio oficial…' : i === actual && modo === 'fragmento' ? `Solo fragmento de 30 s (no hay audio oficial completo) · pista completa ${minutos(p.duracion_ms)}` : i === actual && modo === 'completo' ? `Audio oficial completo · ${minutos(p.duracion_ms)}` : minutos(p.duracion_ms)}</small></span>
                     {i === actual && <span className="bso-progreso" aria-hidden="true" style={{ '--avance': Math.round(avance * 100) }} />}
                 </button>
             </li>)}</ol>
-            <p className="bso-creditos">Datos y fragmentos de 30 s de Apple Music (iTunes). Las canciones enteras las reproduce YouTube.</p>
+            <p className="bso-creditos">Audio oficial de YouTube; si una pista no lo tiene, un fragmento de 30 s de Apple Music (iTunes). Datos de las pistas: Apple Music.</p>
         </section>}
     </div>;
 }
