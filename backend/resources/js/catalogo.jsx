@@ -1042,7 +1042,7 @@ function Detalle({ seleccion, volver, verInicial, abrir, abrirBso }) {
                             <AnadirALista item={item} />
                             <RecomendarAmigo item={item} />
                             <VerConAmigos item={item} destino={salaDestino} alCambiar={setEnSala} />
-                            <button type="button" className="boton boton-secundario" onClick={() => abrirBso(item.titulo)}><Icono nombre="musica" /> Banda sonora</button>
+                            <button type="button" className="boton boton-secundario" onClick={() => abrirBso(item)}><Icono nombre="musica" /> Banda sonora</button>
                         </div>
                     </div>
                 </div>
@@ -1460,10 +1460,10 @@ export default function Catalogo() {
         setSeleccion(rutaASeleccion(ruta));
     }
 
-    const [consultaBso, setConsultaBso] = useState('');   // título con el que se abre la pestaña BSO desde una ficha
-    function irABso(titulo) {
+    const [entradaBso, setEntradaBso] = useState({});   // obra (o título) con la que se abre la pestaña BSO desde una ficha
+    function irABso(item) {
         window.history.pushState({}, '', '/');
-        setSeleccion(null); setConsultaBso(titulo); setVista('bso');
+        setSeleccion(null); setEntradaBso(item.catalogo !== 'anime' && /^\d+$/.test(String(item.id)) ? { obra: { tipo: item.tipo, id: item.id } } : { consulta: item.titulo }); setVista('bso');
         window.scrollTo({ top: 0 });
     }
 
@@ -1478,7 +1478,7 @@ export default function Catalogo() {
         setTipo('todos');
         setSugerencias([]);
         if (nuevaVista === 'anime' || nuevaVista === 'inicio') { setConsulta(''); setTexto(''); }
-        if (nuevaVista === 'bso') setConsultaBso('');
+        if (nuevaVista === 'bso') setEntradaBso({});
         setVista(nuevaVista);
         window.scrollTo({ top: 0 });
     }
@@ -1559,7 +1559,7 @@ export default function Catalogo() {
         : seleccion ? <Detalle key={`${seleccion.catalogo}-${seleccion.tipo}-${seleccion.id}`} seleccion={seleccion} volver={volver} verInicial={verInicial} abrir={abrir} abrirBso={irABso} />
         : vista === 'inicio' ? <Inicio abrir={abrir} />
         : vista === 'social' ? <Social abrir={abrir} />
-        : vista === 'bso' ? <Bso key={consultaBso} consultaInicial={consultaBso} />
+        : vista === 'bso' ? <Bso key={JSON.stringify(entradaBso)} consultaInicial={entradaBso.consulta ?? ''} obraInicial={entradaBso.obra ?? null} />
         : vista === 'ajustes' ? <Ajustes volver={() => cambiarVista('inicio')} /> : <div className="catalogo-vista">
             <div className="catalogo-vista-cabecera">
                 <h2>{titulo}</h2>

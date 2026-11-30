@@ -39,17 +39,23 @@ Bajo la ficha aparece **Fuentes**: una lista ordenada, con las de **castellano p
 
 ### Bandas sonoras (BSO)
 
-La pestaña **BSO** del menú busca la banda sonora de una película. Escribe el título (o elige una de las ideas que aparecen, o pulsa **Banda sonora** en la ficha de cualquier película, que abre la búsqueda ya rellena) y elige un álbum.
+La pestaña **BSO** del menú encuentra la banda sonora de una película o serie en tres pasos (o pulsa **Banda sonora** en la ficha de cualquier título, que salta directamente al paso 2):
 
-![Resultados de la búsqueda de bandas sonoras](capturas/11-bso-resultados-escritorio.png)
+1. **Busca y elige la obra.** Escribe el título (o elige una de las ideas). Verás las películas y series con su **año**, para distinguir, por ejemplo, «Dune» (2021) de «Dune: Parte dos» (2024), y, debajo, álbumes con ese nombre **sin verificar**.
 
-El álbum se abre con una cabecera con su portada, y a un lado queda el **reproductor**: vídeo del audio, barra de posición (puedes saltar dentro de la pista), anterior, pausa y siguiente. A la izquierda está la **lista de pistas**: la que suena lleva un ecualizador animado. Verás **todas las pistas** con su duración. Pulsa una y suena **entera**, con su audio oficial de YouTube: TFlix solo acepta un vídeo cuyo título y duración coinciden con los de la pista del álbum, así que no salen versiones ni remixes. Vuelve a pulsar para pausar; la barra verde marca el avance y, al terminar, pasa sola a la siguiente. **Escuchar la banda sonora** empieza por la primera pista.
+   ![Resultados de la búsqueda de bandas sonoras](capturas/11-bso-resultados-escritorio.png)
 
-![Álbum de una banda sonora sonando](capturas/12-bso-album-escritorio.png)
+2. **Elige la banda sonora.** La obra muestra su compositor y sus álbumes: arriba las **verificadas** (nombran la obra, las firma su compositor y se publicaron junto al estreno) y debajo las **posibles coincidencias**, con su insignia. Las recopilaciones de canciones llevan la etiqueta «Canciones de la película».
 
-Si una pista no tiene audio oficial en YouTube, suena solo el **fragmento de 30 s** de Apple Music y la propia pista te lo indica.
+   ![Obra con sus bandas sonoras verificadas](capturas/13-bso-obra-escritorio.png)
 
-> **Límites:** la primera vez que suena una pista tarda un momento en buscar su audio oficial, y TFlix aún no indica en qué minuto de la película aparece cada pista.
+3. **Escucha las pistas.** El álbum se abre con su portada, y a un lado queda el **reproductor** (vídeo del audio, barra para saltar dentro de la pista, anterior, pausa y siguiente). En la lista, la pista que suena lleva un ecualizador animado. Al pulsar una pista suena **entera** con su audio oficial de YouTube: TFlix solo acepta un vídeo cuyo título y duración coinciden con los de la pista del álbum, así que no salen versiones ni remixes. Al terminar pasa sola a la siguiente. También hay un enlace para abrir el álbum en Apple Music.
+
+   ![Álbum de una banda sonora](capturas/12-bso-album-escritorio.png)
+
+Si una pista no tiene audio oficial en YouTube, suena solo el **fragmento de 30 s** de Apple Music y la propia pista lo indica. Si una fuente no responde, TFlix te avisa en lugar de decir que no hay resultados.
+
+> **Límites:** la primera vez que suena una pista tarda un momento en buscar su audio oficial; la verificación es automática (no una lista revisada a mano), y TFlix aún no indica en qué minuto de la película aparece cada pista.
 
 ### Controles del reproductor
 

@@ -37,7 +37,7 @@ Las pruebas de PHP usan `Http::fake()` (sin red real) y una base de datos tempor
 | --- | --- |
 | Cuenta y comunidad | `ComunidadTest`, `PerfilesTest`, `TitulosComunidadTest`, `InteraccionesResenasTest`, `ListasColaborativasTest`, `NotificacionesTest`, `SalasTest`, `AdministracionTest` |
 | Catálogo y descubrimiento | `CatalogoTest`, `CatalogoAnimeTest`, `DescubrirCatalogoTest`, `DetalleCatalogoTest`, `FilasCatalogoTest`, `EstrenosSemanaTest`, `PorqueVisteTest`, `RecomendacionesTest`, `RecomendacionesPersonasTest` |
-| Fuentes y reproducción | `FuentesTest`, `BuscadorTorrentsTest`, `ReproduccionesTest`, `SubtitulosTest`, `SubtitulosStremioTest`, `AlmacenamientoTest`, `BsoTest` (bandas sonoras: validación, caché, filtrado, errores del servicio, enlaces de audio solo de Apple y búsqueda del audio oficial de cada pista en YouTube: duración, versiones, canal «- Topic», caché y clave sin exponer) |
+| Fuentes y reproducción | `FuentesTest`, `BuscadorTorrentsTest`, `ReproduccionesTest`, `SubtitulosTest`, `SubtitulosStremioTest`, `AlmacenamientoTest`, `BsoTest` (bandas sonoras: obra → álbumes verificados o posibles (secuelas, sencillos y recopilaciones), validación, caché, filtrado, errores del servicio, enlaces de audio solo de Apple y búsqueda del audio oficial de cada pista en YouTube: duración, versiones, canal «- Topic», caché y clave sin exponer) |
 | Plataforma | `InicioTest`, `InstalableTest` (PWA), `SentryTest`, `ProxyConfiableTest`, `CacheConcurrenteTest`, `PaginaNoEncontradaTest` |
 
 Además de los tests automáticos hay páginas de **verificación visual** (`backend/tests/visual-*.html`) que se abren en Chromium con datos simulados para revisar estados difíciles de provocar (vacío, error, carga lenta, móvil y escritorio).
@@ -48,7 +48,7 @@ Además de los tests automáticos hay páginas de **verificación visual** (`bac
 
 | Suite | Resultado |
 | --- | --- |
-| PHPUnit | **329 pruebas, 3110 aserciones — todas correctas** |
+| PHPUnit | **333 pruebas, 3129 aserciones — todas correctas** |
 | Node (`node --test`) | **95 pruebas — todas correctas** |
 | Python (`unittest`) | Todos los módulos correctos |
 | Pint | Correcto |
@@ -74,7 +74,7 @@ Es el recorrido que debe funcionar siempre antes de entregar. Se ejecuta a mano 
 | 10 | Seguir a otra cuenta | Aviso instantáneo (*toast*) en la otra cuenta | `NotificacionesTest` |
 | 11 | Crear una sala y entrar con un amigo | Ambos aparecen y el chat funciona | `SalasTest` |
 | 12 | Con el superadmin: fijar película destacada | El Inicio muestra la elegida | `AdministracionTest` |
-| 12b | Abrir **BSO**, buscar «Dune Part Two», abrir el álbum y pulsar una pista | Suena el fragmento de 30 s y avanza la barra | `BsoTest` + comprobación en navegador |
+| 12b | **BSO**: buscar «Dune», elegir la película de 2021, abrir su banda sonora verificada y pulsar una pista | La secuela aparece solo como «posible coincidencia»; la pista suena entera y avanza la barra | `BsoTest` + comprobación en navegador |
 | 12c | **Social → Personas**: buscar y seguir a alguien | La persona aparece como «Siguiendo» | `PerfilesTest` (directorio) |
 | 13 | Provocar errores (sin fuentes, motor parado) | Mensaje distinto y comprensible en cada caso | verificación visual de errores |
 

@@ -37,6 +37,7 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | 23 | Nueva función BSO: buscar bandas sonoras y escuchar sus pistas |
 | 24 | Pistas enteras de la BSO con su audio oficial de YouTube |
 | 25 | Mejorar la interfaz de la BSO |
+| 26 | Rehacer la BSO buscando primero la obra y verificando cada banda sonora |
 
 ---
 
@@ -313,4 +314,15 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Objectiu | Que la BSO tenga un aspecto y un manejo a la altura del resto de la aplicación |
 | Prompt | «Ahora queda mejorar la interfaz de la BSO y ya lo tenemos» |
 | Resultat | Se rediseñó la pantalla con capturas a 1440 y 390 px: cabecera del álbum con la portada difuminada, reproductor lateral con posición, anterior/siguiente y estado («Audio oficial completo» o «Solo fragmento»), lista de pistas con número, ecualizador animado y duración, resultados con portadas grandes, esqueletos de carga e ideas de búsqueda. **Funcionó**; la reproducción real de YouTube no pudo comprobarse en el navegador sin pantalla de las pruebas. |
+| Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |
+
+### 26. Rehacer la BSO buscando primero la obra y verificando cada banda sonora
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code (a partir de un informe de Jarvis sobre su modo música) |
+| Objectiu | Que la BSO identifique la obra correcta y su banda sonora oficial, en vez de mostrar álbumes sueltos |
+| Prompt | «No me gusta mucho la solucion mira esto:» (con el informe de Jarvis pegado: buscar por obra, no por canción; separar fuentes de metadatos y de escucha; marcar «posible coincidencia»; no mezclar lanzamientos) |
+| Resultat | Se adoptó el recorrido buscar obra → elegir la obra → ver sus bandas sonoras → abrir un álbum. La obra sale de TMDB (con año y compositores) y un álbum se marca **verificado** solo si nombra la obra, lo firma uno de sus compositores y se publicó junto al estreno; si no, «posible coincidencia». Con «Dune» se separan la película de 2021 y su secuela. Si una fuente falla se avisa. **Decisión:** no se creó catálogo propio en base de datos (haría falta cambiar el esquema); queda como mejora. La búsqueda por compositor o pista solo funciona por texto, sin verificar. |
 | Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |

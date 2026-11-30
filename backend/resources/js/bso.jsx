@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icono } from './iconos.jsx';
+import { urlPosterPequeno } from './almacen.js';
 
 // Pestaña «BSO»: busca la banda sonora de una película y reproduce cada pista ENTERA con su audio oficial de YouTube
 // (se acepta solo el vídeo cuyo título y duración coinciden con la pista del álbum). Si no hay audio oficial, suena el fragmento de 30 s de Apple Music.
@@ -30,9 +31,25 @@ function cargarYoutube() {
     return promesaYoutube;
 }
 
-export default function Bso({ consultaInicial = '' }) {
+function TarjetaAlbum({ a, abrir }) {
+    return <button type="button" className="bso-album" onClick={() => abrir(a.id)} title={a.motivo}>
+        {a.portada ? <img src={a.portada} alt="" loading="lazy" /> : <span className="bso-sin-portada" aria-hidden="true"><Icono nombre="musica" /></span>}
+        <span>
+            <strong>{a.nombre}</strong>
+            <small>{a.artista}{a.anio ? ` · ${a.anio}` : ''}{a.pistas ? ` · ${a.pistas} ${a.pistas === 1 ? 'pista' : 'pistas'}` : ''}</small>
+            <span className="bso-insignias">
+                <em className={a.verificada ? 'bso-insignia bso-verificada' : 'bso-insignia'}>{a.verificada ? 'Verificada' : 'Posible coincidencia'}</em>
+                {a.clase === 'canciones' && <em className="bso-insignia">Canciones de la película</em>}
+            </span>
+        </span>
+        <span className="bso-tocar" aria-hidden="true"><Icono nombre="reproducir" /></span>
+    </button>;
+}
+
+export default function Bso({ consultaInicial = '', obraInicial = null }) {
     const [texto, setTexto] = useState(consultaInicial);
-    const [albumes, setAlbumes] = useState(null);   // null: aún no se ha buscado
+    const [resultados, setResultados] = useState(null);   // { obras, albumes, aviso }: null mientras no se ha buscado
+    const [obra, setObra] = useState(null);                // { obra, albumes }: la película o serie elegida y sus álbumes
     const [abierto, setAbierto] = useState(null);   // { album, pistas }
     const [cargando, setCargando] = useState(false);
     const [error, setError] = useState('');
@@ -51,7 +68,7 @@ export default function Bso({ consultaInicial = '' }) {
     const actualRef = useRef(-1);                     // pista en curso, legible desde los eventos de YouTube
     const ultimo = useRef({});                        // funciones de la última renderización, para los eventos de YouTube
 
-    useEffect(() => { if (consultaInicial.trim().length >= 2) buscar(consultaInicial); }, []);
+    useEffect(() => { if (obraInicial) abrirObra(obraInicial); else if (consultaInicial.trim().length >= 2) buscar(consultaInicial); }, []);
     useEffect(() => { ultimo.current = { alTerminar }; });
     useEffect(() => () => { audio.current?.pause(); destruirYoutube(); }, []);
     useEffect(() => {   // la barra de avance del audio de YouTube se consulta cada medio segundo
@@ -64,16 +81,35 @@ export default function Bso({ consultaInicial = '' }) {
         return () => clearInterval(reloj);
     }, [modo, sonando]);
 
+    // Se busca la obra (TMDB) y, aparte, álbumes por texto: si una fuente falla se enseña lo que haya y se avisa.
     async function buscar(consulta) {
         const q = consulta.trim();
         if (q.length < 2) return;
+        setCargando(true); setError(''); setAbierto(null); setObra(null); parar();
+        const [obras, albumes] = await Promise.allSettled([pedir(`/catalogo/buscar?consulta=${encodeURIComponent(q)}`), pedir(`/catalogo/bso?q=${encodeURIComponent(q)}`)]);
+        if (obras.status === 'rejected' && albumes.status === 'rejected') { setError(obras.reason.message); setResultados(null); }
+        else setResultados({
+            obras: obras.status === 'fulfilled' ? obras.value.resultados.filter((r) => r.tipo === 'pelicula' || r.tipo === 'serie').slice(0, 8) : [],
+            albumes: albumes.status === 'fulfilled' ? albumes.value.albumes.slice(0, 6) : [],
+            aviso: obras.status === 'rejected' ? 'No se pudo consultar el catálogo de películas; solo se muestran álbumes.' : albumes.status === 'rejected' ? 'No se pudo consultar el catálogo de música; solo se muestran películas y series.' : '',
+        });
+        setCargando(false);
+    }
+
+    async function abrirObra({ tipo, id }) {
         setCargando(true); setError(''); setAbierto(null); parar();
-        try { setAlbumes((await pedir(`/catalogo/bso?q=${encodeURIComponent(q)}`)).albumes); } catch (fallo) { setError(fallo.message); setAlbumes(null); } finally { setCargando(false); }
+        try { setObra(await pedir(`/catalogo/bso/obra/${tipo}/${id}`)); } catch (fallo) { setError(fallo.message); } finally { setCargando(false); }
     }
 
     async function abrirAlbum(id) {
         setCargando(true); setError(''); parar(); resueltas.current = new Map();
-        try { setAbierto(await pedir(`/catalogo/bso/${id}`)); } catch (fallo) { setError(fallo.message); } finally { setCargando(false); }
+        try { setAbierto({ ...(await pedir(`/catalogo/bso/${id}`)), origen: obra ? 'obra' : 'resultados' }); } catch (fallo) { setError(fallo.message); } finally { setCargando(false); }
+    }
+
+    function atras() {
+        parar();
+        if (abierto) { setAbierto(null); return; }
+        setObra(null);
     }
 
     function destruirYoutube() { try { reproductor.current?.destroy?.(); } catch { /* ya no existe */ } reproductor.current = null; }
@@ -170,12 +206,12 @@ export default function Bso({ consultaInicial = '' }) {
         <header className="bso-cabecera">
             <div>
                 <h2>Bandas sonoras</h2>
-                <p className="social-subtitulo">Busca una película y escucha las pistas de su banda sonora, enteras.</p>
+                <p className="social-subtitulo">Busca una película o serie, elige la correcta y escucha su banda sonora, entera.</p>
             </div>
             <form className="directorio-buscar" role="search" onSubmit={(evento) => { evento.preventDefault(); buscar(texto); }}>
-                <label htmlFor="bso-consulta" className="solo-lectores">Buscar la banda sonora de una película</label>
+                <label htmlFor="bso-consulta" className="solo-lectores">Buscar la banda sonora de una película o serie</label>
                 <Icono nombre="buscar" />
-                <input id="bso-consulta" type="search" placeholder="Título de la película" value={texto} maxLength={100} onChange={(evento) => setTexto(evento.target.value)} />
+                <input id="bso-consulta" type="search" placeholder="Película, serie, compositor o pista" value={texto} maxLength={100} onChange={(evento) => setTexto(evento.target.value)} />
                 <button type="submit" className="boton boton-secundario" disabled={cargando || texto.trim().length < 2}>Buscar</button>
             </form>
         </header>
@@ -187,34 +223,77 @@ export default function Bso({ consultaInicial = '' }) {
         {error && <p className="catalogo-error" role="alert">{error}</p>}
         {cargando && !abierto && <ul className="bso-albumes" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((n) => <li key={n}><span className="esqueleto bso-esqueleto" /></li>)}</ul>}
 
-        {!abierto && albumes && albumes.length === 0 && <div className="social-vacio">
+        {/* 1 · Búsqueda: primero las obras (películas y series), luego álbumes sueltos sin verificar */}
+        {!abierto && !obra && !cargando && !resultados && !error && <div className="social-vacio">
             <Icono nombre="musica" />
-            <h3>No hemos encontrado esa banda sonora</h3>
-            <p>Prueba con el título original de la película o con menos palabras.</p>
-        </div>}
-        {!abierto && albumes === null && !cargando && !error && <div className="social-vacio">
-            <Icono nombre="musica" />
-            <h3>¿Qué banda sonora quieres escuchar?</h3>
-            <p>Escribe el título de una película y pulsa Buscar. Verás sus álbumes y podrás escuchar cada pista entera.</p>
+            <h3>¿De qué película quieres la banda sonora?</h3>
+            <p>Escribe el título, elige la película correcta y verás sus bandas sonoras. También puedes buscar un compositor o una pista.</p>
             <div className="bso-sugerencias" role="group" aria-label="Ideas para buscar">{SUGERENCIAS.map((idea) => <button key={idea} type="button" onClick={() => { setTexto(idea); buscar(idea); }}>{idea}</button>)}</div>
         </div>}
+        {!abierto && !obra && !cargando && resultados && <>
+            {resultados.aviso && <p className="bso-aviso" role="status">{resultados.aviso}</p>}
+            {resultados.obras.length === 0 && resultados.albumes.length === 0 && <div className="social-vacio">
+                <Icono nombre="musica" />
+                <h3>No hemos encontrado nada</h3>
+                <p>Prueba con el título original de la película o con menos palabras.</p>
+            </div>}
+            {resultados.obras.length > 0 && <section aria-labelledby="bso-h-obras">
+                <h3 id="bso-h-obras" className="bso-seccion">Películas y series</h3>
+                <ul className="bso-albumes">{resultados.obras.map((o) => <li key={`${o.tipo}-${o.id}`}>
+                    <button type="button" className="bso-album" onClick={() => abrirObra(o)}>
+                        {urlPosterPequeno(o.poster) ? <img src={urlPosterPequeno(o.poster)} alt="" loading="lazy" className="bso-cartel" /> : <span className="bso-sin-portada bso-cartel" aria-hidden="true"><Icono nombre="musica" /></span>}
+                        <span><strong>{o.titulo}</strong><small>{o.tipo === 'serie' ? 'Serie' : 'Película'}{o.fecha_estreno ? ` · ${o.fecha_estreno.slice(0, 4)}` : ''}</small></span>
+                    </button>
+                </li>)}</ul>
+            </section>}
+            {resultados.albumes.length > 0 && <section aria-labelledby="bso-h-albumes">
+                <h3 id="bso-h-albumes" className="bso-seccion">Álbumes con ese nombre <span>sin verificar</span></h3>
+                <ul className="bso-albumes">{resultados.albumes.map((a) => <li key={a.id}>
+                    <button type="button" className="bso-album" onClick={() => abrirAlbum(a.id)}>
+                        {a.portada ? <img src={a.portada} alt="" loading="lazy" /> : <span className="bso-sin-portada" aria-hidden="true"><Icono nombre="musica" /></span>}
+                        <span><strong>{a.nombre}</strong><small>{a.artista}{a.anio ? ` · ${a.anio}` : ''}{a.pistas ? ` · ${a.pistas} ${a.pistas === 1 ? 'pista' : 'pistas'}` : ''}</small></span>
+                        <span className="bso-tocar" aria-hidden="true"><Icono nombre="reproducir" /></span>
+                    </button>
+                </li>)}</ul>
+            </section>}
+        </>}
 
-        {!abierto && !cargando && albumes && albumes.length > 0 && <ul className="bso-albumes" aria-label="Álbumes encontrados">{albumes.map((a) => <li key={a.id}>
-            <button type="button" className="bso-album" onClick={() => abrirAlbum(a.id)}>
-                {a.portada ? <img src={a.portada} alt="" loading="lazy" /> : <span className="bso-sin-portada" aria-hidden="true"><Icono nombre="musica" /></span>}
-                <span><strong>{a.nombre}</strong><small>{a.artista}{a.anio ? ` · ${a.anio}` : ''}{a.pistas ? ` · ${a.pistas} pistas` : ''}</small></span>
-                <span className="bso-tocar" aria-hidden="true"><Icono nombre="reproducir" /></span>
-            </button>
-        </li>)}</ul>}
+        {/* 2 · Obra elegida: sus bandas sonoras verificadas y las posibles coincidencias */}
+        {!abierto && obra && !cargando && <section className="bso-obra" aria-label={obra.obra.titulo}>
+            <button type="button" className="boton boton-secundario bso-volver" onClick={atras}><Icono nombre="atras" /> {resultados ? 'Volver a los resultados' : 'Nueva búsqueda'}</button>
+            <div className="bso-ficha-obra">
+                {urlPosterPequeno(obra.obra.poster) ? <img src={urlPosterPequeno(obra.obra.poster)} alt="" /> : null}
+                <div>
+                    <p className="bso-etiqueta">{obra.obra.tipo === 'serie' ? 'Serie' : 'Película'}{obra.obra.anio ? ` · ${obra.obra.anio}` : ''}</p>
+                    <h3>{obra.obra.titulo}</h3>
+                    {obra.obra.titulo_original && obra.obra.titulo_original !== obra.obra.titulo && <p className="bso-meta">{obra.obra.titulo_original}</p>}
+                    {obra.obra.compositores.length > 0 && <p className="bso-meta">Música de <strong>{obra.obra.compositores.join(', ')}</strong></p>}
+                </div>
+            </div>
+            {obra.albumes.filter((a) => a.verificada).length > 0 && <section aria-labelledby="bso-h-verificadas">
+                <h3 id="bso-h-verificadas" className="bso-seccion">Bandas sonoras verificadas</h3>
+                <ul className="bso-albumes">{obra.albumes.filter((a) => a.verificada).map((a) => <li key={a.id}><TarjetaAlbum a={a} abrir={abrirAlbum} /></li>)}</ul>
+            </section>}
+            {obra.albumes.filter((a) => !a.verificada).length > 0 && <section aria-labelledby="bso-h-posibles">
+                <h3 id="bso-h-posibles" className="bso-seccion">Posibles coincidencias <span>no confirmadas</span></h3>
+                <ul className="bso-albumes">{obra.albumes.filter((a) => !a.verificada).map((a) => <li key={a.id}><TarjetaAlbum a={a} abrir={abrirAlbum} /></li>)}</ul>
+            </section>}
+            {obra.albumes.length === 0 && <div className="social-vacio">
+                <Icono nombre="musica" />
+                <h3>No hemos encontrado su banda sonora</h3>
+                <p>Puede que no esté publicada o que tenga otro título. Prueba a buscar el nombre del compositor.</p>
+            </div>}
+        </section>}
 
         {abierto && <section className="bso-detalle" aria-label={abierto.album.nombre}>
-            <button type="button" className="boton boton-secundario bso-volver" onClick={() => { parar(); setAbierto(null); }}><Icono nombre="atras" /> Volver a los resultados</button>
+            <button type="button" className="boton boton-secundario bso-volver" onClick={atras}><Icono nombre="atras" /> {abierto.origen === 'obra' ? `Volver a ${obra.obra.titulo}` : 'Volver a los resultados'}</button>
             <div className="bso-hero" style={abierto.album.portada ? { '--portada': `url("${abierto.album.portada}")` } : undefined}>
                 {abierto.album.portada ? <img src={abierto.album.portada} alt="" /> : <span className="bso-sin-portada" aria-hidden="true"><Icono nombre="musica" /></span>}
                 <div>
-                    <p className="bso-etiqueta">Banda sonora</p>
+                    <p className="bso-etiqueta">Banda sonora{abierto.origen === 'obra' && obra?.albumes.find((x) => x.id === abierto.album.id)?.verificada ? ' · Verificada' : abierto.origen === 'obra' ? ' · Posible coincidencia' : ''}</p>
                     <h3>{abierto.album.nombre}</h3>
                     <p className="bso-meta"><strong>{abierto.album.artista}</strong>{abierto.album.anio ? <span>{abierto.album.anio}</span> : null}<span>{abierto.pistas.length} pistas</span></p>
+                    {abierto.album.enlace && <a className="bso-enlace" href={abierto.album.enlace} target="_blank" rel="noopener noreferrer">Abrir en Apple Music</a>}
                     <button type="button" className="boton boton-principal" disabled={abierto.pistas.length === 0 || preparando >= 0} onClick={() => (actual >= 0 ? tocar(actual) : tocar(0))}>
                         <Icono nombre={sonando ? 'pausa' : 'reproducir'} /> {sonando ? 'Pausar' : actual >= 0 ? 'Seguir escuchando' : 'Escuchar la banda sonora'}
                     </button>

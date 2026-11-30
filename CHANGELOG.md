@@ -6,7 +6,7 @@ Todos los cambios relevantes de TFlix. Formato basado en [Keep a Changelog](http
 
 ### Añadido
 
-- **BSO:** pestaña para buscar la banda sonora de una película y escuchar todas sus pistas (fragmentos de 30 s de Apple Music), con botón «Banda sonora» en la ficha de cada título con **cada pista entera** reproducida con su audio oficial de YouTube (solo vídeos cuyo título y duración coinciden con la pista; sin versiones ni remixes) y fragmento de 30 s de Apple Music como respaldo. Interfaz renovada: cabecera con la portada difuminada, reproductor lateral con posición, anterior y siguiente, lista de pistas con ecualizador, resultados con portadas grandes e ideas de búsqueda. Requiere `YOUTUBE_API_KEY` en el servidor.
+- **BSO:** pestaña para buscar la banda sonora de una película y escuchar todas sus pistas (fragmentos de 30 s de Apple Music), con botón «Banda sonora» en la ficha de cada título con **cada pista entera** reproducida con su audio oficial de YouTube (solo vídeos cuyo título y duración coinciden con la pista; sin versiones ni remixes) y fragmento de 30 s de Apple Music como respaldo. Se busca primero la obra (película o serie con su año) y sus bandas sonoras salen **verificadas** (nombran la obra, las firma su compositor y son del año del estreno) o como **posibles coincidencias**. Interfaz renovada: cabecera con la portada difuminada, reproductor lateral con posición, anterior y siguiente, lista de pistas con ecualizador, resultados con portadas grandes e ideas de búsqueda. Requiere `YOUTUBE_API_KEY` en el servidor.
 - **Social → Personas:** directorio de todas las cuentas con búsqueda, paginación y botón de seguir.
 
 ### Cambiado

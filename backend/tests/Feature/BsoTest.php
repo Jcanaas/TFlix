@@ -166,6 +166,73 @@ class BsoTest extends TestCase
         $this->getJson($this->pista())->assertStatus(502);
     }
 
+    private function tmdb(array $extra = []): array
+    {
+        return $extra + ['id' => 438631, 'title' => 'Dune', 'original_title' => 'Dune', 'release_date' => '2021-09-15', 'poster_path' => '/p.jpg',
+            'credits' => ['crew' => [['job' => 'Original Music Composer', 'name' => 'Hans Zimmer'], ['job' => 'Director', 'name' => 'Denis Villeneuve']]]];
+    }
+
+    private function album(int $id, string $nombre, string $artista, string $fecha, int $pistas = 20): array
+    {
+        return ['collectionId' => $id, 'collectionName' => $nombre, 'artistName' => $artista, 'primaryGenreName' => 'Banda sonora', 'releaseDate' => $fecha, 'trackCount' => $pistas];
+    }
+
+    public function test_obra_separa_la_banda_sonora_verificada_de_las_posibles_coincidencias(): void
+    {
+        config(['services.tmdb.key' => 'k']);
+        Http::fake([
+            'api.themoviedb.org/*' => Http::response($this->tmdb()),
+            'itunes.apple.com/*' => Http::response(['results' => [
+                $this->album(1, 'Dune (Original Motion Picture Soundtrack)', 'Hans Zimmer', '2021-09-17T07:00:00Z', 22),
+                $this->album(2, 'Dune: Part Two (Original Motion Picture Soundtrack)', 'Hans Zimmer', '2024-02-23T08:00:00Z', 25),
+                $this->album(3, 'Dune (Epic Version) - Single', 'Alala', '2020-01-01T08:00:00Z', 1),
+                $this->album(4, 'Dune (Music from the Soundtrack)', 'Various Artists', '2021-09-17T07:00:00Z', 12),
+                $this->album(5, 'Otra película (Original Motion Picture Soundtrack)', 'Hans Zimmer', '2021-09-17T07:00:00Z'),
+            ]]),
+        ]);
+
+        $r = $this->getJson('/catalogo/bso/obra/pelicula/438631')->assertOk()
+            ->assertJsonPath('obra.titulo', 'Dune')->assertJsonPath('obra.anio', 2021)->assertJsonPath('obra.compositores.0', 'Hans Zimmer');
+
+        $albumes = collect($r->json('albumes'))->keyBy('id');
+        $this->assertTrue($albumes[1]['verificada'], 'nombra la obra, lo firma su compositor y es del mismo año');
+        $this->assertFalse($albumes[2]['verificada'], 'la secuela es de otro año: posible coincidencia, nunca verificada');
+        $this->assertFalse($albumes[4]['verificada']);
+        $this->assertSame('canciones', $albumes[4]['clase']);
+        $this->assertFalse($albumes->has(3), 'un sencillo de un desconocido no es candidato');
+        $this->assertFalse($albumes->has(5), 'un álbum que no nombra la obra no sale');
+        $this->assertSame(1, $r->json('albumes.0.id'), 'los verificados van primero');
+    }
+
+    public function test_obra_inexistente_sin_catalogo_o_si_falla_un_servicio(): void
+    {
+        config(['services.tmdb.key' => '']);
+        $this->getJson('/catalogo/bso/obra/pelicula/1')->assertStatus(503);
+        $this->getJson('/catalogo/bso/obra/otra/1')->assertNotFound();
+
+        config(['services.tmdb.key' => 'k']);
+        Http::fake(['api.themoviedb.org/*' => Http::response([], 404)]);
+        $this->getJson('/catalogo/bso/obra/pelicula/1')->assertNotFound();
+    }
+
+    public function test_obra_responde_502_si_falla_el_servicio_de_musica(): void
+    {
+        config(['services.tmdb.key' => 'k']);
+        Http::fake(['api.themoviedb.org/*' => Http::response($this->tmdb()), 'itunes.apple.com/*' => Http::response('', 500)]);
+
+        $this->getJson('/catalogo/bso/obra/pelicula/438631')->assertStatus(502);
+    }
+
+    public function test_obra_cachea_la_respuesta(): void
+    {
+        config(['services.tmdb.key' => 'k']);
+        Http::fake(['api.themoviedb.org/*' => Http::response($this->tmdb(['id' => 7])), 'itunes.apple.com/*' => Http::response(['results' => []])]);
+
+        $this->getJson('/catalogo/bso/obra/pelicula/7')->assertOk()->assertJsonCount(0, 'albumes');
+        $this->getJson('/catalogo/bso/obra/pelicula/7')->assertOk();
+        Http::assertSentCount(3);   // TMDB una vez y dos búsquedas de música; la segunda petición sale de la caché
+    }
+
     public function test_album_lista_las_pistas_ordenadas_con_vista_previa_valida(): void
     {
         Http::fake(['itunes.apple.com/lookup*' => Http::response(['results' => [

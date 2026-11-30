@@ -161,7 +161,8 @@ La API es JSON y comparte la sesión de Laravel (cookie + token CSRF: `GET /comu
 | `GET /catalogo/persona/{id}` · `/catalogo/coleccion/{id}` | Filmografía y sagas |
 | `GET /catalogo/fuentes` | Fuentes de reproducción de un título/episodio |
 | `GET /catalogo/subtitulos` · `/{id}` | Búsqueda y descarga de subtítulos |
-| `GET /catalogo/bso?q=` | Álbumes de bandas sonoras por título de película (iTunes Search; caché 6 h) |
+| `GET /catalogo/bso/obra/{tipo}/{id}` | Obra de TMDB (película o serie) con sus álbumes: `verificada` si nombra la obra, lo firma un compositor acreditado y es del año del estreno (±1); si no, «posible coincidencia». Distingue música original de recopilaciones de canciones. Caché 6 h |
+| `GET /catalogo/bso?q=` | Álbumes de bandas sonoras por texto, sin verificar (iTunes Search; caché 6 h) |
 | `GET /catalogo/bso/pista?nombre=&artista=&album=&duracion_ms=` | Audio oficial de YouTube de **una** pista: solo se acepta un vídeo incrustable cuyo título nombra la pista y cuya duración coincide (±3 s), sin remixes ni versiones. Clave en el servidor; caché 30 días (1 día si no hay) |
 | `GET /catalogo/bso/{id}` | Pistas de un álbum con duración y fragmento de 30 s |
 
@@ -208,3 +209,17 @@ POST /comunidad/inicio              X-CSRF-TOKEN: …   {"email":"…","password
 ## 4. Diseño de la interfaz
 
 Estilo «cine negro y verde», con un único sistema de *design tokens* (`design/tokens.css`) que documenta `DESIGN.md`. Regla del proyecto: en CSS y JSX **solo** se usan `var(--…)`, nunca colores ni medidas literales; `scripts/check_tokens.py` lo comprueba. Los componentes reutilizables se registran en `ui_inventory.json`. Las decisiones de diseño y arquitectura están en `docs/decisiones/`.
+
+## 5. Flujo de la BSO
+
+```mermaid
+flowchart LR
+    B[Búsqueda] -->|TMDB| O[Elegir la obra<br/>película o serie + año]
+    B -->|iTunes, sin verificar| AL
+    O -->|compositores + iTunes| R[Bandas sonoras<br/>verificadas / posibles]
+    R --> AL[Álbum con sus pistas]
+    AL -->|por pista: título + duración| Y[Audio oficial de YouTube]
+    AL -.->|si no hay| P[Fragmento de 30 s<br/>Apple Music]
+```
+
+La obra se identifica con su ID de TMDB y el lanzamiento con el ID del álbum de Apple Music; no se guarda nada en la base de datos (todo se calcula y se cachea). Mantener un catálogo propio con relaciones obra-lanzamiento confirmadas a mano exigiría tablas nuevas y queda como mejora futura.

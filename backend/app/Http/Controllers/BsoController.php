@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -183,6 +184,108 @@ class BsoController extends Controller
         }
 
         return (int) ($m[1] ?? 0) * 3600 + (int) ($m[2] ?? 0) * 60 + (int) ($m[3] ?? 0);
+    }
+
+    /**
+     * Ficha de una obra (película o serie de TMDB) con los álbumes que se le pueden asociar. Un álbum solo sale como «verificado» si
+     * nombra la obra, lo firma uno de sus compositores y se publicó cerca del estreno; el resto son «posibles coincidencias».
+     */
+    public function obra(string $tipo, int $id): JsonResponse
+    {
+        $clave = config('services.tmdb.key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['error' => 'El catálogo no está configurado.'], 503);
+        }
+        $cache = "bso-obra-$tipo-$id";
+        $guardado = Cache::get($cache);
+        if (is_array($guardado)) {
+            return response()->json($guardado);
+        }
+
+        try {
+            $respuesta = Http::acceptJson()->connectTimeout(5)->timeout(10)
+                ->get('https://api.themoviedb.org/3/'.($tipo === 'pelicula' ? 'movie' : 'tv').'/'.$id, ['api_key' => $clave, 'language' => 'es-ES', 'append_to_response' => 'credits']);
+        } catch (ConnectionException) {
+            return response()->json(['error' => 'El catálogo no está disponible ahora mismo.'], 502);
+        }
+        if ($respuesta->status() === 404) {
+            return response()->json(['error' => 'No se ha encontrado esa obra.'], 404);
+        }
+        $obra = $respuesta->object();
+        if (! $respuesta->successful() || ! is_object($obra)) {
+            return response()->json(['error' => 'El catálogo no está disponible ahora mismo.'], 502);
+        }
+
+        $titulo = (string) ($obra->title ?? $obra->name ?? '');
+        $original = (string) ($obra->original_title ?? $obra->original_name ?? '');
+        $fecha = (string) ($obra->release_date ?? $obra->first_air_date ?? '');
+        $anio = preg_match('/\A\d{4}/', $fecha) === 1 ? (int) substr($fecha, 0, 4) : null;
+        $compositores = collect($obra->credits->crew ?? [])
+            ->filter(fn ($m): bool => is_object($m) && in_array($m->job ?? '', ['Original Music Composer', 'Music', 'Composer'], true) && is_string($m->name ?? null))
+            ->pluck('name')->unique()->take(3)->values()->all();
+
+        $terminos = array_values(array_unique(array_filter([
+            "$titulo soundtrack",
+            $original !== '' && $original !== $titulo ? "$original soundtrack" : null,
+            $compositores !== [] ? "{$compositores[0]} ".($original !== '' ? $original : $titulo) : null,
+        ])));
+        try {
+            $respuestas = Http::pool(fn ($pool) => array_map(
+                fn (string $t) => $pool->connectTimeout(5)->timeout(10)->get(self::ITUNES.'/search', ['term' => $t, 'entity' => 'album', 'media' => 'music', 'limit' => 25, 'country' => 'ES']),
+                $terminos,
+            ));
+        } catch (ConnectionException) {
+            return response()->json(['error' => 'El servicio de música no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
+        }
+        $correctas = collect($respuestas)->filter(fn ($r): bool => $r instanceof Response && $r->successful());
+        if ($correctas->isEmpty()) {
+            return response()->json(['error' => 'El servicio de música no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
+        }
+
+        $albumes = $correctas->flatMap(fn ($r) => is_array($r->object()->results ?? null) ? $r->object()->results : [])
+            ->filter(fn ($a): bool => is_object($a) && is_int($a->collectionId ?? null) && is_string($a->collectionName ?? null))
+            ->unique('collectionId')
+            ->map(fn (object $a): array => $this->clasificar($a, [$titulo, $original], $compositores, $anio))
+            ->filter(fn (array $a): bool => $a['verificada'] || ($a['_relacionada'] && ($a['_compositor'] || ! $a['_sencillo'])))
+            ->sortBy([['verificada', 'desc'], ['_sencillo', 'asc'], ['_distancia', 'asc'], ['pistas', 'desc']])
+            ->map(fn (array $a): array => array_diff_key($a, ['_relacionada' => 1, '_distancia' => 1, '_sencillo' => 1, '_compositor' => 1]))
+            ->values()->take(12)->all();
+
+        $resultado = [
+            'obra' => ['id' => $id, 'tipo' => $tipo, 'titulo' => $titulo, 'titulo_original' => $original, 'anio' => $anio, 'poster' => is_string($obra->poster_path ?? null) ? $obra->poster_path : null, 'compositores' => $compositores],
+            'albumes' => $albumes,
+        ];
+        Cache::put($cache, $resultado, now()->addHours(self::HORAS_CACHE));
+
+        return response()->json($resultado);
+    }
+
+    /**
+     * @param  array<int, string>  $titulos
+     * @param  array<int, string>  $compositores
+     * @return array<string, mixed>
+     */
+    private function clasificar(object $a, array $titulos, array $compositores, ?int $anioObra): array
+    {
+        $nombre = $this->normalizar($a->collectionName);
+        $artista = $this->normalizar((string) ($a->artistName ?? ''));
+        $anioAlbum = is_string($a->releaseDate ?? null) ? (int) substr($a->releaseDate, 0, 4) : null;
+        $nombraObra = collect($titulos)->filter()->contains(fn (string $t): bool => $this->nombraTodasLasPalabras($a->collectionName, $t));
+        $compositor = collect($compositores)->contains(fn (string $c): bool => $this->normalizar($c) !== '' && str_contains($artista, $this->normalizar($c)));
+        $cercano = $anioObra === null || $anioAlbum === null || abs($anioAlbum - $anioObra) <= 1;
+        $canciones = preg_match('/\b(music from|songs from|inspired by|selections from|the songs|more music)\b/', $nombre) === 1 || str_contains($artista, 'various artists');
+        $verificada = $nombraObra && ($compositor || $compositores === []) && $cercano && ! $canciones;
+
+        return [
+            ...$this->resumenAlbum($a),
+            'verificada' => $verificada,
+            'clase' => $canciones ? 'canciones' : 'musica_original',
+            'motivo' => $verificada ? 'Nombra la obra, lo firma su compositor y se publicó junto al estreno.' : 'Coincide por el título, pero no se ha podido confirmar que sea la banda sonora oficial.',
+            '_relacionada' => $nombraObra && $this->esBandaSonora($a),
+            '_compositor' => $compositor,
+            '_sencillo' => preg_match('/(- single|- ep|\(single\)|\[track)/i', $a->collectionName) === 1 || (is_int($a->trackCount ?? null) && $a->trackCount < 5),
+            '_distancia' => $anioObra === null || $anioAlbum === null ? 99 : abs($anioAlbum - $anioObra),
+        ];
     }
 
     private function resumenAlbum(object $a): array
