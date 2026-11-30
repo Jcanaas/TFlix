@@ -32,6 +32,9 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | 18 | Mejorar la resolución de los tráilers |
 | 19 | Quitar el límite de vídeos simultáneos |
 | 20 | Generar la documentación y el registro de IA de la entrega |
+| 21 | Hacer la aplicación usable en el móvil |
+| 22 | Pantalla con todos los usuarios de la app |
+| 23 | Nueva función BSO: buscar bandas sonoras y escuchar sus pistas |
 
 ---
 
@@ -254,4 +257,37 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Prompt | «Ahora quiero que cojas las conversaciones de JARVIS y esta para crear la documentacion y todo lo que pide la entrega de la actidad de clase» |
 | Resultat | Se generaron el `README`, los documentos `docs/01`–`06`, este registro y el `CHANGELOG` a partir de las conversaciones y del repositorio, con capturas reales de la aplicación. Los datos que no constan en ellas (compañero/a de pareja, fechas de entrega) se dejan marcados para completar a mano. |
 | Commit / PR | Esta misma entrega |
+
+### 21. Hacer la aplicación usable en el móvil
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Hacer la aplicación usable en el móvil |
+| Prompt | «Vale la aplicacion la pantalla iniciar y el header sobre todo no son nada responive ene l movil es de infarto de lo malo que es hay que correjirlo» |
+| Resultat | Capturó la versión móvil, comprobó que la cabecera ocupaba cuatro filas y la ventana de acceso quedaba estrecha, y los rehízo (cabecera de dos filas, icono de entrar, ventana a pie de pantalla). **Funcionó** tras un segundo ajuste del orden de los elementos; después hubo que corregir también las listas, que mostraban un solo póster gigante por fila. Se detectó además una prueba sin terminar colada en `main` y se retiró. |
+| Commit / PR | [PR #6](https://github.com/Jcanaas/TFlix/pull/6) · [`24a61b4`](https://github.com/Jcanaas/TFlix/commit/24a61b4) · [`2404d8d`](https://github.com/Jcanaas/TFlix/commit/2404d8d) |
+
+### 22. Pantalla con todos los usuarios de la app
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Pantalla con todos los usuarios de la app |
+| Prompt | «Quiero una pantalla en social con todos los suuarios de la app» |
+| Resultat | Se añadió la pestaña **Personas** en Social (directorio paginado con búsqueda y botón de seguir) y el endpoint `GET /comunidad/directorio`, con tests (sesión obligatoria, orden, filtro, paginación y que no se expone el correo). **Funcionó** a la primera. |
+| Commit / PR | [`362798d`](https://github.com/Jcanaas/TFlix/commit/362798d) |
+
+### 23. Nueva función BSO: buscar bandas sonoras y escuchar sus pistas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Nueva función BSO: buscar bandas sonoras y escuchar sus pistas |
+| Prompt | «Quiero una nueva funcion BSO, donde puedo buscar las bandas sonoras de las peliculas y escuchar todas las pistas de la peli, ya si consigues decir en que minuto sale la pista te coronas crack recuerda seguir los criterios de la entrega» |
+| Resultat | Se eligió la API pública de búsqueda de iTunes (sin clave) y se implementó la búsqueda de álbumes, la lista de pistas y un reproductor con los fragmentos de 30 s, con tests y capturas. **Parcial:** las pistas se escuchan, pero solo 30 s cada una, y **no se puede indicar el minuto en que suena cada pista** porque no existe una fuente pública fiable de ese dato (se propuso hacerlo con aportaciones de los usuarios, que requiere una tabla nueva). |
+| Commit / PR | [`ff4952c`](https://github.com/Jcanaas/TFlix/commit/ff4952c) |
 

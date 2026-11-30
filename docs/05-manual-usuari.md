@@ -37,6 +37,18 @@ Bajo la ficha aparece **Fuentes**: una lista ordenada, con las de **castellano p
 
 > **Si tarda:** al principio TFlix prepara el vídeo y muestra un indicador de progreso; puede tardar más de un minuto. Si la fuente tiene pocas personas compartiendo, la aplicación te lo avisa: prueba con otra.
 
+### Bandas sonoras (BSO)
+
+La pestaña **BSO** del menú busca la banda sonora de una película. Escribe el título (o pulsa **Banda sonora** en la ficha de cualquier película, que abre la búsqueda ya rellena) y elige un álbum.
+
+![Resultados de la búsqueda de bandas sonoras](capturas/11-bso-resultados-escritorio.png)
+
+En el álbum verás **todas las pistas** con su duración. Pulsa una para escuchar un **fragmento de 30 segundos** (es lo que ofrece Apple Music como vista previa) y vuelve a pulsar para pausar; la barra verde marca el avance. **Escuchar la banda sonora** encadena las pistas una tras otra.
+
+![Álbum de una banda sonora sonando](capturas/12-bso-album-escritorio.png)
+
+> **Límites:** solo suenan los fragmentos de 30 s, no las pistas completas, y TFlix aún no indica en qué minuto de la película aparece cada pista.
+
 ### Controles del reproductor
 
 Pausa, saltar, volumen, pantalla completa, **velocidad (0,75×–2×)**, **subtítulos** (online o de la propia fuente), ajuste de sincronía de subtítulos y **miniaturas** al pasar el ratón por la barra. Para cerrar, usa **Volver**: se libera la descarga. TFlix recuerda el idioma, los subtítulos y la sincronía de cada serie.
@@ -76,6 +88,8 @@ En tu **perfil** puedes editar foto, banner y estado, y ver tus **listas**, **am
 Busca personas por nombre y pulsa **Seguir**. Si os seguís mutuamente sois **amigos**. La pestaña **Social** reúne las reseñas y listas de quienes sigues; también puedes **recomendar** un título a un amigo.
 
 ![Social](capturas/06-social-escritorio.png)
+
+La pestaña **Personas** de Social lista a **todas las cuentas** de TFlix, de 24 en 24. Escribe en la caja para buscar por nombre y usa **Seguir / Siguiendo** en cada una; tu propia cuenta aparece como «Tú».
 
 ### Avisos
 

@@ -37,19 +37,19 @@ Las pruebas de PHP usan `Http::fake()` (sin red real) y una base de datos tempor
 | --- | --- |
 | Cuenta y comunidad | `ComunidadTest`, `PerfilesTest`, `TitulosComunidadTest`, `InteraccionesResenasTest`, `ListasColaborativasTest`, `NotificacionesTest`, `SalasTest`, `AdministracionTest` |
 | Catálogo y descubrimiento | `CatalogoTest`, `CatalogoAnimeTest`, `DescubrirCatalogoTest`, `DetalleCatalogoTest`, `FilasCatalogoTest`, `EstrenosSemanaTest`, `PorqueVisteTest`, `RecomendacionesTest`, `RecomendacionesPersonasTest` |
-| Fuentes y reproducción | `FuentesTest`, `BuscadorTorrentsTest`, `ReproduccionesTest`, `SubtitulosTest`, `SubtitulosStremioTest`, `AlmacenamientoTest` |
+| Fuentes y reproducción | `FuentesTest`, `BuscadorTorrentsTest`, `ReproduccionesTest`, `SubtitulosTest`, `SubtitulosStremioTest`, `AlmacenamientoTest`, `BsoTest` (bandas sonoras: validación, caché, filtrado, errores del servicio y enlaces de audio solo de Apple) |
 | Plataforma | `InicioTest`, `InstalableTest` (PWA), `SentryTest`, `ProxyConfiableTest`, `CacheConcurrenteTest`, `PaginaNoEncontradaTest` |
 
 Además de los tests automáticos hay páginas de **verificación visual** (`backend/tests/visual-*.html`) que se abren en Chromium con datos simulados para revisar estados difíciles de provocar (vacío, error, carga lenta, móvil y escritorio).
 
 ## 3. Resultados
 
-Última ejecución completa de `python3 scripts/comprobar.py` (2026-11-30):
+Última ejecución completa de `python3 scripts/comprobar.py` (2026-11-30, con la BSO y el directorio de personas):
 
 | Suite | Resultado |
 | --- | --- |
-| PHPUnit | **315 pruebas, 3052 aserciones — todas correctas** |
-| Node (`node --test`) | **96 pruebas — todas correctas** |
+| PHPUnit | **324 pruebas, 3092 aserciones — todas correctas** |
+| Node (`node --test`) | **95 pruebas — todas correctas** |
 | Python (`unittest`) | Todos los módulos correctos |
 | Pint | Correcto |
 | Tokens de diseño | 0 violaciones |
@@ -74,6 +74,8 @@ Es el recorrido que debe funcionar siempre antes de entregar. Se ejecuta a mano 
 | 10 | Seguir a otra cuenta | Aviso instantáneo (*toast*) en la otra cuenta | `NotificacionesTest` |
 | 11 | Crear una sala y entrar con un amigo | Ambos aparecen y el chat funciona | `SalasTest` |
 | 12 | Con el superadmin: fijar película destacada | El Inicio muestra la elegida | `AdministracionTest` |
+| 12b | Abrir **BSO**, buscar «Dune Part Two», abrir el álbum y pulsar una pista | Suena el fragmento de 30 s y avanza la barra | `BsoTest` + comprobación en navegador |
+| 12c | **Social → Personas**: buscar y seguir a alguien | La persona aparece como «Siguiendo» | `PerfilesTest` (directorio) |
 | 13 | Provocar errores (sin fuentes, motor parado) | Mensaje distinto y comprensible en cada caso | verificación visual de errores |
 
 **Resultado del último recorrido manual:** la aplicación desplegada en <https://tflix.es> responde 200 con HTTPS válido y el motor está activo (comprobación del despliegue del 2026-11-30). La reproducción de torrents reales depende de la red y de las fuentes de terceros, por lo que no se automatiza.

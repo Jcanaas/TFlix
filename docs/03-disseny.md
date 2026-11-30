@@ -9,7 +9,7 @@ flowchart LR
     X -->|FastCGI socket| P[PHP-FPM · Laravel 13]
     P --> DB[(SQLite)]
     P -->|HTTP + secreto compartido<br/>127.0.0.1:43127| M[Motor de streaming<br/>Docker aislado<br/>Node · WebTorrent · FFmpeg]
-    P -->|HTTPS| T[TMDB · Kitsu · Torrentio<br/>OpenSubtitles]
+    P -->|HTTPS| T[TMDB · Kitsu · Torrentio<br/>OpenSubtitles · iTunes Search]
     P -->|proceso Node de usar y tirar| S[search.mjs<br/>YTS · TPB · 1337x · Nyaa]
     M -->|BitTorrent| W[(Red P2P)]
 ```
@@ -161,6 +161,8 @@ La API es JSON y comparte la sesión de Laravel (cookie + token CSRF: `GET /comu
 | `GET /catalogo/persona/{id}` · `/catalogo/coleccion/{id}` | Filmografía y sagas |
 | `GET /catalogo/fuentes` | Fuentes de reproducción de un título/episodio |
 | `GET /catalogo/subtitulos` · `/{id}` | Búsqueda y descarga de subtítulos |
+| `GET /catalogo/bso?q=` | Álbumes de bandas sonoras por título de película (iTunes Search; caché 6 h) |
+| `GET /catalogo/bso/{id}` | Pistas de un álbum con duración y fragmento de 30 s |
 
 ### Reproducción (`routes/web.php`)
 
@@ -179,7 +181,7 @@ La API es JSON y comparte la sesión de Laravel (cookie + token CSRF: `GET /comu
 | Cuenta | `POST registro`, `POST inicio`, `POST cierre`, `GET usuario`, `POST perfil` |
 | Reseñas y favoritos | `GET peliculas/{id}/resenas`, `PUT/DELETE peliculas/{id}/resena`, `GET/PUT/DELETE favoritos…` |
 | Interacciones | `GET/POST resenas/{id}/comentarios`, `DELETE comentarios/{id}`, `PUT/DELETE resenas/{id}/me-gusta` |
-| Perfiles y amigos | `GET usuarios`, `GET usuarios/{id}`, `PUT/DELETE usuarios/{id}/seguir`, `GET amigos`, `GET actividad` |
+| Perfiles y amigos | `GET directorio?q=&pagina=` (todas las cuentas, autenticada), `GET usuarios`, `GET usuarios/{id}`, `PUT/DELETE usuarios/{id}/seguir`, `GET amigos`, `GET actividad` |
 | Listas | `GET/POST listas`, `PATCH/DELETE listas/{id}`, `PUT/DELETE listas/{id}/elementos…`, `POST listas/{id}/colaboradores`, `GET invitaciones`, `POST/DELETE invitaciones/{id}…` |
 | Vistos y visitas | `GET vistos`, `PUT/DELETE vistos/{clave}`, `POST vistos/importar`, `POST titulos/{clave}/visita`, `GET titulos/{clave}/resumen` |
 | Avisos | `GET notificaciones`, `GET notificaciones/nuevas?despues=ID` (sondeo de los *toasts*), `PATCH notificaciones/{id}/leida`, `POST notificaciones/leidas`, `POST recomendaciones` |

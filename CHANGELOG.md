@@ -2,6 +2,21 @@
 
 Todos los cambios relevantes de TFlix. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.1.0] — 2026-11-30
+
+### Añadido
+
+- **BSO:** pestaña para buscar la banda sonora de una película y escuchar todas sus pistas (fragmentos de 30 s de Apple Music), con botón «Banda sonora» en la ficha de cada título.
+- **Social → Personas:** directorio de todas las cuentas con búsqueda, paginación y botón de seguir.
+
+### Cambiado
+
+- **Móvil:** cabecera compacta en dos filas, botón de entrar con icono, ventana de acceso a pie de pantalla y listas con al menos dos pósters por fila.
+
+### Corregido
+
+- Una prueba de trabajo sin terminar que rompía `npm test` en `main`.
+
 ## [1.0.0] — 2026-11-30
 
 Primera versión completa y **desplegada** en <https://tflix.es>.
