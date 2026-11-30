@@ -44,7 +44,7 @@ Los requisitos se expresan como historias de usuario con criterios de aceptació
 
 | ID | Historia | Criterios de aceptación |
 | --- | --- | --- |
-| U22 | Como **visitante** quiero buscar la banda sonora de una película y escuchar sus pistas. | • La pestaña **BSO** busca álbumes por el título de la película.<br>• Desde la ficha de un título, «Banda sonora» abre la búsqueda ya rellena.<br>• Cada álbum muestra todas sus pistas con su duración y un fragmento de 30 s que se puede reproducir y pausar.<br>• «Escuchar la banda sonora» encadena las pistas.<br>• Si el servicio de música falla, se muestra un mensaje claro. |
+| U22 | Como **visitante** quiero buscar la banda sonora de una película y escuchar sus pistas. | • La pestaña **BSO** busca álbumes por el título de la película.<br>• Desde la ficha de un título, «Banda sonora» abre la búsqueda ya rellena.<br>• Cada álbum muestra todas sus pistas con su duración y un fragmento de 30 s que se puede reproducir y pausar.<br>• «Escuchar la banda sonora» encadena las pistas.<br>• «Escuchar canciones enteras» incrusta el reproductor de Apple Music, donde suenan completas con una cuenta de Apple Music.<br>• Si el servicio de música falla, se muestra un mensaje claro. |
 | U23 | Como **usuario** quiero ver a todas las personas de TFlix y seguirlas. | • En **Social → Personas** se listan todas las cuentas (24 por página), con búsqueda por nombre.<br>• Cada persona tiene botón Seguir/Siguiendo; la propia cuenta aparece como «Tú».<br>• No se expone el correo de nadie. |
 | U18 | Como **usuario** quiero listas compartidas con colaboradores. | • Invitación con aceptar/rechazar; ambos editan la lista. |
 | U19 | Como **usuario** quiero recomendar un título a un amigo. | • Solo a amigos mutuos; llega como aviso. |
@@ -57,7 +57,7 @@ Los requisitos se expresan como historias de usuario con criterios de aceptació
 - Guardar en la cuenta (y no en el navegador) las listas que se muestran en el inicio.
 - Idiomas de interfaz distintos del español.
 - Indicar **en qué minuto de la película suena cada pista**: no existe una fuente pública fiable de ese dato. Se podría hacer con aportaciones de los usuarios (requiere una tabla nueva).
-- Pistas completas en la BSO: solo se pueden reproducir los fragmentos de 30 s que ofrece Apple.
+- Pistas completas reproducidas por TFlix: no se pueden servir sin licencia; se ofrece el reproductor incrustado de Apple Music, que las reproduce enteras a quien tenga cuenta.
 
 ## Requisitos no funcionales
 

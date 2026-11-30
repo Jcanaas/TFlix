@@ -13,7 +13,7 @@ class BsoTest extends TestCase
     {
         return ['resultCount' => 3, 'results' => [
             ['collectionId' => 11, 'collectionName' => 'Dune: Part Two (Original Motion Picture Soundtrack)', 'artistName' => 'Hans Zimmer', 'primaryGenreName' => 'Banda sonora',
-                'releaseDate' => '2024-02-23T08:00:00Z', 'trackCount' => 25, 'artworkUrl100' => 'https://is1-ssl.mzstatic.com/image/thumb/x/100x100bb.jpg'],
+                'releaseDate' => '2024-02-23T08:00:00Z', 'trackCount' => 25, 'collectionViewUrl' => 'https://music.apple.com/es/album/dune-part-two/11?uo=4', 'artworkUrl100' => 'https://is1-ssl.mzstatic.com/image/thumb/x/100x100bb.jpg'],
             ['collectionId' => 12, 'collectionName' => 'Dune', 'artistName' => 'Toto', 'primaryGenreName' => 'Pop', 'trackCount' => 17, 'artworkUrl100' => 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg'],
             ['collectionId' => 13, 'collectionName' => 'Dune OST sin portada válida', 'artistName' => 'X', 'primaryGenreName' => 'Pop', 'artworkUrl100' => 'https://evil.example.com/100x100bb.jpg'],
         ]];
@@ -34,6 +34,9 @@ class BsoTest extends TestCase
         $this->assertSame([11, 13], array_column($r->json('albumes'), 'id'));
         $this->assertSame('https://is1-ssl.mzstatic.com/image/thumb/x/600x600bb.jpg', $r->json('albumes.0.portada'));
         $this->assertSame('2024', $r->json('albumes.0.anio'));
+        $this->assertSame('https://music.apple.com/es/album/dune-part-two/11', $r->json('albumes.0.enlace'));
+        $this->assertSame('https://embed.music.apple.com/es/album/dune-part-two/11', $r->json('albumes.0.incrustado'));
+        $this->assertNull($r->json('albumes.1.enlace'), 'sin enlace de Apple no se inventa uno');
         $this->assertNull($r->json('albumes.1.portada'), 'una imagen que no es de Apple no se acepta');
         Http::assertSent(fn (Request $p) => $p['term'] === 'Dune soundtrack' && $p['entity'] === 'album');
     }

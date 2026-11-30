@@ -79,6 +79,7 @@ class BsoController extends Controller
             'anio' => is_string($a->releaseDate ?? null) ? substr($a->releaseDate, 0, 4) : null,
             'pistas' => is_int($a->trackCount ?? null) ? $a->trackCount : null,
             'portada' => $this->portada($a->artworkUrl100 ?? null),
+            ...$this->enlacesApple($a->collectionViewUrl ?? null),
         ];
     }
 
@@ -105,6 +106,20 @@ class BsoController extends Controller
         }
 
         return $url;
+    }
+
+    /**
+     * Página del álbum en Apple Music y su versión incrustable: ahí las canciones suenan enteras si la persona tiene Apple Music.
+     *
+     * @return array{enlace: ?string, incrustado: ?string}
+     */
+    private function enlacesApple(mixed $url): array
+    {
+        if (! is_string($url) || preg_match('#\Ahttps://music\.apple\.com/[a-z]{2}/album/[A-Za-z0-9%._-]+/\d+#', $url, $coincidencia) !== 1) {
+            return ['enlace' => null, 'incrustado' => null];
+        }
+
+        return ['enlace' => $coincidencia[0], 'incrustado' => str_replace('https://music.apple.com/', 'https://embed.music.apple.com/', $coincidencia[0])];
     }
 
     private function portada(mixed $url): ?string

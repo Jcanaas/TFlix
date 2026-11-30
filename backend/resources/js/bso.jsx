@@ -21,6 +21,7 @@ export default function Bso({ consultaInicial = '' }) {
     const [actual, setActual] = useState(-1);
     const [sonando, setSonando] = useState(false);
     const [avance, setAvance] = useState(0);
+    const [completo, setCompleto] = useState(false);   // reproductor incrustado de Apple Music (canciones enteras con cuenta de Apple Music)
     const audio = useRef(null);
 
     useEffect(() => { if (consultaInicial.trim().length >= 2) buscar(consultaInicial); }, []);
@@ -38,9 +39,10 @@ export default function Bso({ consultaInicial = '' }) {
         try { setAbierto(await pedir(`/catalogo/bso/${id}`)); } catch (fallo) { setError(fallo.message); } finally { setCargando(false); }
     }
 
-    function parar() { audio.current?.pause(); setActual(-1); setSonando(false); setAvance(0); }
+    function parar() { setCompleto(false); audio.current?.pause(); setActual(-1); setSonando(false); setAvance(0); }
 
     function tocar(indice) {
+        setCompleto(false);
         const pista = abierto?.pistas[indice];
         if (!pista?.vista_previa || !audio.current) return;
         if (indice === actual) { if (audio.current.paused) audio.current.play().catch(() => {}); else audio.current.pause(); return; }
@@ -104,8 +106,14 @@ export default function Bso({ consultaInicial = '' }) {
                     <h3>{abierto.album.nombre}</h3>
                     <p className="social-subtitulo">{abierto.album.artista}{abierto.album.anio ? ` · ${abierto.album.anio}` : ''} · {abierto.pistas.length} pistas</p>
                     <button type="button" className="boton boton-principal" disabled={primera < 0} onClick={() => tocar(primera)}><Icono nombre="reproducir" /> Escuchar la banda sonora</button>
+                    {abierto.album.incrustado && <button type="button" className="boton boton-secundario" aria-pressed={completo} onClick={() => { audio.current?.pause(); setCompleto(!completo); }}><Icono nombre="musica" /> {completo ? 'Cerrar el reproductor completo' : 'Escuchar canciones enteras'}</button>}
                 </div>
             </div>
+            {completo && abierto.album.incrustado && <div className="bso-completo">
+                <iframe title={`Reproductor de Apple Music: ${abierto.album.nombre}`} src={abierto.album.incrustado} allow="autoplay *; encrypted-media *; clipboard-write"
+                    sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation" loading="lazy" />
+                <p>Las canciones suenan <strong>enteras</strong> si inicias sesión con tu cuenta de Apple Music en el propio reproductor; sin cuenta, suenan 30 s. <a href={abierto.album.enlace} target="_blank" rel="noopener noreferrer">Abrir en Apple Music</a></p>
+            </div>}
             <ol className="bso-pistas">{abierto.pistas.map((p, i) => <li key={`${p.numero}-${p.nombre}`} className={i === actual ? 'bso-actual' : undefined}>
                 <button type="button" className="bso-pista" disabled={!p.vista_previa} onClick={() => tocar(i)} aria-label={`${i === actual && sonando ? 'Pausar' : 'Escuchar'} ${p.nombre}`} aria-pressed={i === actual && sonando}>
                     <span className="bso-numero"><Icono nombre={i === actual && sonando ? 'pausa' : 'reproducir'} /></span>

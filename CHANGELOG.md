@@ -6,7 +6,7 @@ Todos los cambios relevantes de TFlix. Formato basado en [Keep a Changelog](http
 
 ### Añadido
 
-- **BSO:** pestaña para buscar la banda sonora de una película y escuchar todas sus pistas (fragmentos de 30 s de Apple Music), con botón «Banda sonora» en la ficha de cada título.
+- **BSO:** pestaña para buscar la banda sonora de una película y escuchar todas sus pistas (fragmentos de 30 s de Apple Music), con botón «Banda sonora» en la ficha de cada título y reproductor incrustado de Apple Music para oír las canciones enteras con una cuenta.
 - **Social → Personas:** directorio de todas las cuentas con búsqueda, paginación y botón de seguir.
 
 ### Cambiado
