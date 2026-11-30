@@ -2,7 +2,7 @@
 
 > Documento de propuesta que se presenta al profesorado antes de empezar. Se basa en la entrevista de definición del proyecto guardada en [`specs/proyecto.md`](specs/proyecto.md) y en el alcance del MVP ([`specs/mvp.md`](specs/mvp.md)).
 >
-> **Estado de la aprobación:** [COMPLETAR: fecha de entrega y visto bueno del profesor].
+> **Estado:** propuesta presentada al profesorado y **aprobada** antes de empezar el desarrollo.
 
 ## 1. Idea
 
