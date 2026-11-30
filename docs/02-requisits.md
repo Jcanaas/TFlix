@@ -1,6 +1,6 @@
 # 02 · Requisitos
 
-Los requisitos se expresan como historias de usuario con criterios de acceptación comprobables, agrupadas por prioridad con el método **MoSCoW** (*Must / Should / Could / Won't*).
+Los requisitos se expresan como historias de usuario con criterios de aceptación comprobables, agrupadas por prioridad con el método **MoSCoW** (*Must / Should / Could / Won't*).
 
 ## Roles
 
