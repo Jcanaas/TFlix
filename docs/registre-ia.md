@@ -36,6 +36,7 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | 22 | Pantalla con todos los usuarios de la app |
 | 23 | Nueva función BSO: buscar bandas sonoras y escuchar sus pistas |
 | 24 | Pistas enteras de la BSO con su audio oficial de YouTube |
+| 25 | Mejorar la interfaz de la BSO |
 
 ---
 
@@ -301,4 +302,15 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Objectiu | Que la BSO no se limite a fragmentos de 30 s |
 | Prompt | «Ostia pero solo puedo escuchar cachos no la cancion entera :c»; «Pues venga en yt ya esta la api en en env, quiero que la copies al server tu»; «Esto no esta ni de coña bien las canciones no son las de la banda sonora pueden ser verisones o ediciones y quiero que sea la opcion por defecto» |
 | Resultat | Primero se probó un reproductor incrustado de Apple Music y luego un vídeo cualquiera de YouTube; **ninguno servía**: no eran las pistas del álbum (podían ser versiones o ediciones). La solución fue buscar el audio de **cada pista** y aceptar solo un vídeo incrustable cuyo título nombra la pista y cuya duración coincide con la del álbum (±3 s), sin remixes ni versiones; ahora es la opción por defecto y el fragmento de 30 s queda de respaldo. La clave viaja al servidor con el kit de despliegue y nunca llega al navegador. Con «Dune: Part Two» salen los audios oficiales de WaterTower Music. **Límite:** la reproducción real de YouTube no pudo comprobarse en el navegador sin pantalla de las pruebas, solo la búsqueda, la elección y la carga del reproductor. |
+| Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |
+
+### 25. Mejorar la interfaz de la BSO
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Que la BSO tenga un aspecto y un manejo a la altura del resto de la aplicación |
+| Prompt | «Ahora queda mejorar la interfaz de la BSO y ya lo tenemos» |
+| Resultat | Se rediseñó la pantalla con capturas a 1440 y 390 px: cabecera del álbum con la portada difuminada, reproductor lateral con posición, anterior/siguiente y estado («Audio oficial completo» o «Solo fragmento»), lista de pistas con número, ecualizador animado y duración, resultados con portadas grandes, esqueletos de carga e ideas de búsqueda. **Funcionó**; la reproducción real de YouTube no pudo comprobarse en el navegador sin pantalla de las pruebas. |
 | Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |

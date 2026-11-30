@@ -5,6 +5,7 @@ import { Icono } from './iconos.jsx';
 // (se acepta solo el vídeo cuyo título y duración coinciden con la pista del álbum). Si no hay audio oficial, suena el fragmento de 30 s de Apple Music.
 const minutos = (ms) => (Number.isFinite(ms) ? `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}` : '');
 const segundos = (s) => minutos(s * 1000);
+const SUGERENCIAS = ['Dune', 'Interstellar', 'Gladiator', 'El señor de los anillos', 'Inception', 'Star Wars'];
 
 async function pedir(ruta) {
     let respuesta;
@@ -40,6 +41,8 @@ export default function Bso({ consultaInicial = '' }) {
     const [sonando, setSonando] = useState(false);
     const [preparando, setPreparando] = useState(-1);
     const [avance, setAvance] = useState(0);
+    const [tiempo, setTiempo] = useState(0);        // segundos reproducidos
+    const [total, setTotal] = useState(0);          // duración de lo que suena, en segundos
     const audio = useRef(null);
     const contenedor = useRef(null);
     const reproductor = useRef(null);
@@ -55,8 +58,8 @@ export default function Bso({ consultaInicial = '' }) {
         if (modo !== 'completo' || !sonando) return undefined;
         const reloj = setInterval(() => {
             const p = reproductor.current;
-            const total = p?.getDuration?.();
-            if (total) setAvance(p.getCurrentTime() / total);
+            const duracion = p?.getDuration?.();
+            if (duracion) { setTotal(duracion); setTiempo(p.getCurrentTime()); setAvance(p.getCurrentTime() / duracion); }
         }, 500);
         return () => clearInterval(reloj);
     }, [modo, sonando]);
@@ -80,7 +83,7 @@ export default function Bso({ consultaInicial = '' }) {
     function parar() {
         peticion.current += 1;
         audio.current?.pause(); destruirYoutube();
-        fijarActual(-1); setModo(''); setSonando(false); setAvance(0); setPreparando(-1);
+        fijarActual(-1); setModo(''); setSonando(false); setAvance(0); setTiempo(0); setTotal(0); setPreparando(-1);
     }
 
     async function audioOficial(indice, datos) {
@@ -127,7 +130,7 @@ export default function Bso({ consultaInicial = '' }) {
             return;
         }
         const turno = ++peticion.current;
-        setError(''); setPreparando(indice); setAvance(0);
+        setError(''); setPreparando(indice); setAvance(0); setTiempo(0); setTotal(0);
         audio.current?.pause(); reproductor.current?.pauseVideo?.();
         const oficial = await audioOficial(indice, datos);
         if (turno !== peticion.current) return;
@@ -147,12 +150,22 @@ export default function Bso({ consultaInicial = '' }) {
     function alTerminar() {
         const indice = actualRef.current;
         if (indice >= 0 && indice + 1 < (abierto?.pistas.length ?? 0)) { tocar(indice + 1); return; }
-        setModo(''); setSonando(false); setAvance(0); fijarActual(-1);
+        setModo(''); setSonando(false); setAvance(0); setTiempo(0); fijarActual(-1);
+    }
+
+    function siguiente(delta) {
+        const destino = actualRef.current + delta;
+        if (abierto && destino >= 0 && destino < abierto.pistas.length) tocar(destino);
+    }
+
+    function moverA(fraccion) {   // la barra de posición: salta dentro de la pista que suena
+        if (modo === 'completo' && reproductor.current?.getDuration?.()) reproductor.current.seekTo(fraccion * reproductor.current.getDuration(), true);
+        else if (modo === 'fragmento' && audio.current?.duration) audio.current.currentTime = fraccion * audio.current.duration;
+        setAvance(fraccion);
     }
 
     const pista = actual >= 0 ? abierto?.pistas[actual] : null;
-    const cuadro = modo === 'completo' ? 'bso-reproductor' : 'bso-reproductor bso-oculto';
-
+    
     return <div className="bso">
         <header className="bso-cabecera">
             <div>
@@ -168,11 +181,11 @@ export default function Bso({ consultaInicial = '' }) {
         </header>
 
         <audio ref={audio} preload="none" onPlay={() => setSonando(true)} onPause={() => setSonando(false)} onEnded={alTerminar}
-            onTimeUpdate={(evento) => setAvance(evento.currentTarget.duration ? evento.currentTarget.currentTime / evento.currentTarget.duration : 0)} />
+            onTimeUpdate={(evento) => { const a = evento.currentTarget; if (a.duration) { setTotal(a.duration); setTiempo(a.currentTime); setAvance(a.currentTime / a.duration); } }} />
 
         <p role="status" className="solo-lectores">{cargando ? 'Cargando…' : pista ? `${sonando ? 'Sonando' : 'En pausa'}: ${pista.nombre}` : ''}</p>
         {error && <p className="catalogo-error" role="alert">{error}</p>}
-        {cargando && !albumes && !abierto && <div className="esqueleto social-esqueleto" aria-hidden="true" />}
+        {cargando && !abierto && <ul className="bso-albumes" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((n) => <li key={n}><span className="esqueleto bso-esqueleto" /></li>)}</ul>}
 
         {!abierto && albumes && albumes.length === 0 && <div className="social-vacio">
             <Icono nombre="musica" />
@@ -183,35 +196,63 @@ export default function Bso({ consultaInicial = '' }) {
             <Icono nombre="musica" />
             <h3>¿Qué banda sonora quieres escuchar?</h3>
             <p>Escribe el título de una película y pulsa Buscar. Verás sus álbumes y podrás escuchar cada pista entera.</p>
+            <div className="bso-sugerencias" role="group" aria-label="Ideas para buscar">{SUGERENCIAS.map((idea) => <button key={idea} type="button" onClick={() => { setTexto(idea); buscar(idea); }}>{idea}</button>)}</div>
         </div>}
 
-        {!abierto && albumes && albumes.length > 0 && <ul className="bso-albumes" aria-label="Álbumes encontrados">{albumes.map((a) => <li key={a.id}>
+        {!abierto && !cargando && albumes && albumes.length > 0 && <ul className="bso-albumes" aria-label="Álbumes encontrados">{albumes.map((a) => <li key={a.id}>
             <button type="button" className="bso-album" onClick={() => abrirAlbum(a.id)}>
                 {a.portada ? <img src={a.portada} alt="" loading="lazy" /> : <span className="bso-sin-portada" aria-hidden="true"><Icono nombre="musica" /></span>}
                 <span><strong>{a.nombre}</strong><small>{a.artista}{a.anio ? ` · ${a.anio}` : ''}{a.pistas ? ` · ${a.pistas} pistas` : ''}</small></span>
+                <span className="bso-tocar" aria-hidden="true"><Icono nombre="reproducir" /></span>
             </button>
         </li>)}</ul>}
 
         {abierto && <section className="bso-detalle" aria-label={abierto.album.nombre}>
             <button type="button" className="boton boton-secundario bso-volver" onClick={() => { parar(); setAbierto(null); }}><Icono nombre="atras" /> Volver a los resultados</button>
-            <div className="bso-ficha">
+            <div className="bso-hero" style={abierto.album.portada ? { '--portada': `url("${abierto.album.portada}")` } : undefined}>
                 {abierto.album.portada ? <img src={abierto.album.portada} alt="" /> : <span className="bso-sin-portada" aria-hidden="true"><Icono nombre="musica" /></span>}
                 <div>
+                    <p className="bso-etiqueta">Banda sonora</p>
                     <h3>{abierto.album.nombre}</h3>
-                    <p className="social-subtitulo">{abierto.album.artista}{abierto.album.anio ? ` · ${abierto.album.anio}` : ''} · {abierto.pistas.length} pistas</p>
-                    <button type="button" className="boton boton-principal" disabled={abierto.pistas.length === 0 || preparando >= 0} onClick={() => tocar(0)}><Icono nombre="reproducir" /> Escuchar la banda sonora</button>
+                    <p className="bso-meta"><strong>{abierto.album.artista}</strong>{abierto.album.anio ? <span>{abierto.album.anio}</span> : null}<span>{abierto.pistas.length} pistas</span></p>
+                    <button type="button" className="boton boton-principal" disabled={abierto.pistas.length === 0 || preparando >= 0} onClick={() => (actual >= 0 ? tocar(actual) : tocar(0))}>
+                        <Icono nombre={sonando ? 'pausa' : 'reproducir'} /> {sonando ? 'Pausar' : actual >= 0 ? 'Seguir escuchando' : 'Escuchar la banda sonora'}
+                    </button>
                 </div>
             </div>
-            <div className={cuadro} aria-hidden={modo !== 'completo'}><div ref={contenedor} /></div>
-            <ol className="bso-pistas">{abierto.pistas.map((p, i) => <li key={`${p.numero}-${p.nombre}`} className={i === actual ? 'bso-actual' : undefined}>
-                <button type="button" className="bso-pista" disabled={preparando >= 0 && preparando !== i} onClick={() => tocar(i)}
-                    aria-label={`${i === actual && sonando ? 'Pausar' : 'Escuchar'} ${p.nombre}`} aria-pressed={i === actual && sonando}>
-                    <span className="bso-numero"><Icono nombre={i === actual && sonando ? 'pausa' : 'reproducir'} /></span>
-                    <span className="bso-nombre"><strong>{p.nombre}</strong>
-                        <small>{preparando === i ? 'Buscando el audio oficial…' : i === actual && modo === 'fragmento' ? `Solo fragmento de 30 s (no hay audio oficial completo) · pista completa ${minutos(p.duracion_ms)}` : i === actual && modo === 'completo' ? `Audio oficial completo · ${minutos(p.duracion_ms)}` : minutos(p.duracion_ms)}</small></span>
-                    {i === actual && <span className="bso-progreso" aria-hidden="true" style={{ '--avance': Math.round(avance * 100) }} />}
-                </button>
-            </li>)}</ol>
+
+            <div className="bso-cuerpo">
+                <aside className="bso-lateral" aria-label="Reproductor">
+                    <div className="bso-escenario">
+                        <div className={modo === 'completo' ? 'bso-video' : 'bso-video bso-oculto'} aria-hidden={modo !== 'completo'}><div ref={contenedor} /></div>
+                        {modo !== 'completo' && (abierto.album.portada ? <img src={abierto.album.portada} alt="" /> : <span className="bso-sin-portada" aria-hidden="true"><Icono nombre="musica" /></span>)}
+                    </div>
+                    <div className="bso-controles">
+                        <p className="bso-ahora"><strong>{pista ? pista.nombre : 'Elige una pista'}</strong><small>{preparando >= 0 ? 'Buscando el audio oficial…' : modo === 'completo' ? 'Audio oficial completo' : modo === 'fragmento' ? 'Solo fragmento de 30 s: no hay audio oficial completo' : 'Pulsa una pista para escucharla entera'}</small></p>
+                        <input type="range" className="bso-posicion" min="0" max="1000" value={Math.round(avance * 1000)} disabled={!modo} aria-label="Posición en la pista" style={{ '--avance': Math.round(avance * 100) }} onChange={(evento) => moverA(Number(evento.target.value) / 1000)} />
+                        <div className="bso-tiempos" aria-hidden="true"><span>{segundos(tiempo)}</span><span>{total ? segundos(total) : pista ? minutos(pista.duracion_ms) : ''}</span></div>
+                        <div className="bso-botones">
+                            <button type="button" className="bso-boton" aria-label="Pista anterior" disabled={actual <= 0} onClick={() => siguiente(-1)}><Icono nombre="siguiente" className="icono-invertido" /></button>
+                            <button type="button" className="bso-boton bso-boton-principal" aria-label={sonando ? 'Pausar' : 'Reproducir'} disabled={preparando >= 0} onClick={() => (actual >= 0 ? tocar(actual) : tocar(0))}><Icono nombre={sonando ? 'pausa' : 'reproducir'} /></button>
+                            <button type="button" className="bso-boton" aria-label="Pista siguiente" disabled={actual < 0 || actual + 1 >= abierto.pistas.length} onClick={() => siguiente(1)}><Icono nombre="siguiente" /></button>
+                        </div>
+                    </div>
+                </aside>
+
+                <ol className="bso-pistas">{abierto.pistas.map((p, i) => <li key={`${p.numero}-${p.nombre}`} className={i === actual ? 'bso-actual' : undefined}>
+                    <button type="button" className="bso-pista" disabled={preparando >= 0 && preparando !== i} onClick={() => tocar(i)}
+                        aria-label={`${i === actual && sonando ? 'Pausar' : 'Escuchar'} ${p.nombre}`} aria-pressed={i === actual && sonando}>
+                        <span className="bso-numero">
+                            <span className="bso-n">{p.numero || i + 1}</span>
+                            <span className="bso-accion"><Icono nombre={i === actual && sonando ? 'pausa' : 'reproducir'} /></span>
+                            {i === actual && sonando && <span className="bso-ecualizador" aria-hidden="true"><i /><i /><i /></span>}
+                        </span>
+                        <span className="bso-nombre"><strong>{p.nombre}</strong>
+                            <small>{preparando === i ? 'Buscando el audio oficial…' : i === actual && modo === 'fragmento' ? 'Solo fragmento de 30 s' : p.artista && p.artista !== abierto.album.artista ? p.artista : ''}</small></span>
+                        <span className="bso-duracion">{minutos(p.duracion_ms)}</span>
+                    </button>
+                </li>)}</ol>
+            </div>
             <p className="bso-creditos">Audio oficial de YouTube; si una pista no lo tiene, un fragmento de 30 s de Apple Music (iTunes). Datos de las pistas: Apple Music.</p>
         </section>}
     </div>;

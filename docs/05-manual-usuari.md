@@ -39,11 +39,11 @@ Bajo la ficha aparece **Fuentes**: una lista ordenada, con las de **castellano p
 
 ### Bandas sonoras (BSO)
 
-La pestaña **BSO** del menú busca la banda sonora de una película. Escribe el título (o pulsa **Banda sonora** en la ficha de cualquier película, que abre la búsqueda ya rellena) y elige un álbum.
+La pestaña **BSO** del menú busca la banda sonora de una película. Escribe el título (o elige una de las ideas que aparecen, o pulsa **Banda sonora** en la ficha de cualquier película, que abre la búsqueda ya rellena) y elige un álbum.
 
 ![Resultados de la búsqueda de bandas sonoras](capturas/11-bso-resultados-escritorio.png)
 
-En el álbum verás **todas las pistas** con su duración. Pulsa una y suena **entera**, con su audio oficial de YouTube: TFlix solo acepta un vídeo cuyo título y duración coinciden con los de la pista del álbum, así que no salen versiones ni remixes. Vuelve a pulsar para pausar; la barra verde marca el avance y, al terminar, pasa sola a la siguiente. **Escuchar la banda sonora** empieza por la primera pista.
+El álbum se abre con una cabecera con su portada, y a un lado queda el **reproductor**: vídeo del audio, barra de posición (puedes saltar dentro de la pista), anterior, pausa y siguiente. A la izquierda está la **lista de pistas**: la que suena lleva un ecualizador animado. Verás **todas las pistas** con su duración. Pulsa una y suena **entera**, con su audio oficial de YouTube: TFlix solo acepta un vídeo cuyo título y duración coinciden con los de la pista del álbum, así que no salen versiones ni remixes. Vuelve a pulsar para pausar; la barra verde marca el avance y, al terminar, pasa sola a la siguiente. **Escuchar la banda sonora** empieza por la primera pista.
 
 ![Álbum de una banda sonora sonando](capturas/12-bso-album-escritorio.png)
 
