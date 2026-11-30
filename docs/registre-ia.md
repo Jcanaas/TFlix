@@ -1,0 +1,257 @@
+# Registro de uso de IA
+
+Registro vivo de los prompts significativos usados durante el proyecto (mínimo 15 por pareja). Cada entrada indica fecha, autor, herramienta, objetivo, prompt, resultado y el commit o PR asociado.
+
+**Notas de lectura**
+
+- **Fecha:** la de los commits asociados; las conversaciones con Jarvis no guardan marca de tiempo.
+- **Autor:** todas las entradas están escritas desde la cuenta de GitHub **Jcanaas**. [COMPLETAR: añadir las entradas del compañero/a de la pareja, con su autoría.]
+- **Prompts:** se transcriben tal como se escribieron (con sus erratas). Se omiten las credenciales y las direcciones privadas: la IA nunca recibió contraseñas ni claves de API.
+- **Resultado:** se indica con sinceridad qué funcionó, qué falló y qué se tuvo que corregir.
+- **Herramientas:** *Jarvis* es el agente integrado en el IDE; *Claude Code* es Claude Sonnet 5.5 en el terminal/aplicación de escritorio.
+
+| # | Entradas |
+|---|---|
+| 1 | Subir el proyecto a GitHub por primera vez |
+| 2 | Organizar el historial en ramas por fase con muchos commits pequeños |
+| 3 | Poder arrancar todos los servicios desde el IDE |
+| 4 | Sustituir los proveedores privados por Torrentio y un buscador propio |
+| 5 | Arreglar el error al pulsar «Ver» en una fuente |
+| 6 | Que el vídeo suene |
+| 7 | Planificar la implementación de todo el backlog de ideas |
+| 8 | Fila «Porque viste…» y estrenos de la semana (tareas 8 y 9) |
+| 9 | Comprobar que las salas con amigos funcionan en dos navegadores |
+| 10 | Continuar el plan del backlog a partir de la tarea 9 |
+| 11 | Roles y moderación con superadmin |
+| 12 | Rediseñar las salas con estilo Twitch |
+| 13 | Avisos instantáneos (toasts) para solicitudes e invitaciones |
+| 14 | Desplegar TFlix en un servidor Debian 12 con dominio y HTTPS |
+| 15 | Que el servidor conviva con Caddy y automatizar el acceso |
+| 16 | Migrar los datos locales al servidor |
+| 17 | Arreglar el botón de quitar de las listas del perfil |
+| 18 | Mejorar la resolución de los tráilers |
+| 19 | Quitar el límite de vídeos simultáneos |
+| 20 | Generar la documentación y el registro de IA de la entrega |
+
+---
+
+### 1. Subir el proyecto a GitHub por primera vez
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-10 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Subir el proyecto a GitHub por primera vez |
+| Prompt | «Prueba ahora https://github.com/Jcanaas/TFlix.git que no estaba creado» |
+| Resultat | **No funcionó a la primera.** El agente no tenía configurado `origin` y las confirmaciones de `push` caducaban; el remoto lo configuré yo a mano y el repositorio quedó subido. |
+| Commit / PR | [`f7188c3`](https://github.com/Jcanaas/TFlix/commit/f7188c3) |
+
+### 2. Organizar el historial en ramas por fase con muchos commits pequeños
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-10 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Organizar el historial en ramas por fase con muchos commits pequeños |
+| Prompt | «Eso eso crea un plan de trabajo para eso para definir las ramas los comits y en que orden se sube y todo» |
+| Resultat | El agente propuso un plan de **12 ramas de fase** (esqueleto, interfaz, comunidad, catálogo, proveedores, proxy, descubrimiento, detalle, fuentes, reproducción, control, errores) con sus commits. **El agente no podía reescribir el historial**, así que la reorganización de `main` en ramas y fusiones la hice yo en local. Importante: este historial del 10-11-2026 es una **reorganización por fases de un trabajo ya hecho** (a partir de un *snapshot* inicial, conservado en la rama `respaldo/snapshot-inicial`), no el orden real de escritura. |
+| Commit / PR | [`05b03b5`](https://github.com/Jcanaas/TFlix/commit/05b03b5) |
+
+### 3. Poder arrancar todos los servicios desde el IDE
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-10 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Poder arrancar todos los servicios desde el IDE |
+| Prompt | «Vale vale, ahora quiero que añadas a jarvis todos los servicios para que lo pueda arrancar rapido desde aqui» |
+| Resultat | Primer intento: solo creó el script `scripts/arrancar_tflix.sh` (le dije que no había creado nada en Jarvis). Después encontró `jarvis.services.json`, lo rellenó y corrigió el campo `comando`. Quedó funcionando con `TFLIX_LARAVEL_PORT=8001`. |
+| Commit / PR | [`55cba53`](https://github.com/Jcanaas/TFlix/commit/55cba53) · [`fffad6d`](https://github.com/Jcanaas/TFlix/commit/fffad6d) · [`bb0d87a`](https://github.com/Jcanaas/TFlix/commit/bb0d87a) |
+
+### 4. Sustituir los proveedores privados por Torrentio y un buscador propio
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Sustituir los proveedores privados por Torrentio y un buscador propio |
+| Prompt | «Quiero que incorpores torrentio y todas esas fuentes quitando torrenteros y lat team» |
+| Resultat | Tras una primera respuesta a medias («no es funcional todavía») y un segundo prompt detallado paso a paso (DoH, YTS, TPB, 1337x, Nyaa, Torrentio, `fileIdx`), implementó `search.mjs`, el módulo de Torrentio/Cinemeta y la reproducción por `fileIdx`. **Sí funcionó** con respuestas simuladas; el agente avisó de que no pudo probar las fuentes reales desde su entorno. |
+| Commit / PR | [`ae1875a`](https://github.com/Jcanaas/TFlix/commit/ae1875a) |
+
+### 5. Arreglar el error al pulsar «Ver» en una fuente
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Arreglar el error al pulsar «Ver» en una fuente |
+| Prompt | «Me saca fuentes ahora pero al darle a ver me sale esto en la consola Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)» |
+| Resultat | Diagnóstico correcto: el contenedor del motor seguía con la versión antigua, que rechazaba el nuevo formato *magnet* JSON. Se reconstruyó el motor y **funcionó**. |
+| Commit / PR | [`ae1875a`](https://github.com/Jcanaas/TFlix/commit/ae1875a) |
+
+### 6. Que el vídeo suene
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Que el vídeo suene |
+| Prompt | «Funciona, pero no funciona el audio» |
+| Resultat | El agente explicó que el navegador no decodifica AC3/DTS y propuso un *fallback* con FFmpeg en el contenedor aislado (requería añadir un paquete; lo autoricé). **Resultado: el audio se convierte a AAC** y se documentó la decisión en `docs/decisiones/conversion-audio-ffmpeg.md`. |
+| Commit / PR | [`83e7373`](https://github.com/Jcanaas/TFlix/commit/83e7373) |
+
+### 7. Planificar la implementación de todo el backlog de ideas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Planificar la implementación de todo el backlog de ideas |
+| Prompt | «En docs/specs/backlog-ideas.md tienes una lista de ideas quiero implementarlas TODAS. investiga bien el repo actual usa las herramientas proporcionadas y haz un plan general con todas las tareas, despues antes de empezar define una serie de tareas y paso y resultado esperado que se iran cumpliendo. Quiero que priorizes la calidad del producto a la velocidad» |
+| Resultat | Generó el plan de 22 tareas por fases con pasos y resultados esperados (`docs/specs/plan-backlog.md`) y las implementó de la 1 a la 9 con pruebas y capturas. **Funcionó**, aunque las capturas las revisó mediante DOM y estilos porque no podía leer los PNG. |
+| Commit / PR | [`033ddc5`](https://github.com/Jcanaas/TFlix/commit/033ddc5) |
+
+### 8. Fila «Porque viste…» y estrenos de la semana (tareas 8 y 9)
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Fila «Porque viste…» y estrenos de la semana (tareas 8 y 9) |
+| Prompt | «Continúa con la tarea 9 de docs/specs/plan-backlog.md» |
+| Resultat | Implementó `/catalogo/estrenos-semana` y la fila «Sale esta semana» sin cambiar el esquema de datos (usa «Mi lista» y «Seguir viendo» como series seguidas). **Funcionó en pruebas**; al probarlo yo no veía resultados y tuvo que comprobar que la fila se rellena con TMDB real. |
+| Commit / PR | [`0048a11`](https://github.com/Jcanaas/TFlix/commit/0048a11) |
+
+### 9. Comprobar que las salas con amigos funcionan en dos navegadores
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Jarvis |
+| Objectiu | Comprobar que las salas con amigos funcionan en dos navegadores |
+| Prompt | «Seguro que funciona estoy probando con dos navegadores en el mismo equipo y nada no se si es un resultado esperado» |
+| Resultat | Reprodujo el caso con dos sesiones y encontró un fallo real: **«Copiar enlace» no hacía nada** si el navegador bloqueaba el portapapeles. Se corrigió mostrando el enlace seleccionado y explicando cuándo falta iniciar sesión. También aclaró que dos navegadores con la misma cuenta no son dos participantes. |
+| Commit / PR | [`1471c8c`](https://github.com/Jcanaas/TFlix/commit/1471c8c) |
+
+### 10. Continuar el plan del backlog a partir de la tarea 9
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Continuar el plan del backlog a partir de la tarea 9 |
+| Prompt | «Quiero que mires el plan de jarvis. Plan de entrega del backlog. que va por el punto 9. usa los mismos criterios que el ide jarvis, y ve marcandoles. cuando lo tengas todo claro empieza por el punto 9» |
+| Resultat | Implementó las tareas 9 a 22 una a una (perfiles, listas, avisos, comentarios, listas compartidas, salas, Sentry, copias, PWA…), pidiendo permiso antes de cada cambio de esquema o dependencia, y marcó cada una en el plan. **Funcionó**; se corrigieron por el camino varios errores de pruebas y de diseño. |
+| Commit / PR | [PR #1](https://github.com/Jcanaas/TFlix/pull/1) · [`55b9723`](https://github.com/Jcanaas/TFlix/commit/55b9723) · [`2aa43d1`](https://github.com/Jcanaas/TFlix/commit/2aa43d1) |
+
+### 11. Roles y moderación con superadmin
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Roles y moderación con superadmin |
+| Prompt | «El siguiente paso es designar administradores el usuario «Lord de las Cañas» puede ser superadmin … (privilegios: marcar reseñas spoiler, eliminar reseñas y comentarios, eliminar usuarios, restablecer contraseñas (próximamente)…)» |
+| Resultat | Se creó el rol `admin`, el superadmin por correo (`TFLIX_SUPERADMIN_EMAIL`) y las reglas de jerarquía, con tests de permisos. **Funcionó.** Después rechacé el primer diseño para elegir la película destacada (cambiaba la pantalla) y pedí un buscador en Ajustes; se rehízo así. |
+| Commit / PR | [`b279321`](https://github.com/Jcanaas/TFlix/commit/b279321) |
+
+### 12. Rediseñar las salas con estilo Twitch
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-24 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Rediseñar las salas con estilo Twitch |
+| Prompt | «Vale las salas ya funcionan correctamente, lo que ahora toca cambiar el diseño … debria ser algo mas como twitch video a la derecha el chat y ya» |
+| Resultat | Se rehízo la sala con el vídeo a la izquierda y el chat en una columna lateral, y la invitación pasó a ser una búsqueda de amigos. **Funcionó** tras restaurar un fallback de «copiar enlace» que se perdió al reescribir. |
+| Commit / PR | [PR #1](https://github.com/Jcanaas/TFlix/pull/1) · [`1471c8c`](https://github.com/Jcanaas/TFlix/commit/1471c8c) |
+
+### 13. Avisos instantáneos (toasts) para solicitudes e invitaciones
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-26 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Avisos instantáneos (toasts) para solicitudes e invitaciones |
+| Prompt | «Cuando se manda una solicitud una invitacion o algo quiero que le llegue instanteno al usario correspondiente mediante un toast ademas del metodo actual» |
+| Resultat | Se añadió el endpoint ligero `notificaciones/nuevas?despues=ID` y un sondeo cada 4 s que muestra un *toast* además de la campana, con tests de PHP y verificación visual. **Funcionó.** |
+| Commit / PR | [PR #2](https://github.com/Jcanaas/TFlix/pull/2) · [`6835992`](https://github.com/Jcanaas/TFlix/commit/6835992) · [`dc53c60`](https://github.com/Jcanaas/TFlix/commit/dc53c60) |
+
+### 14. Desplegar TFlix en un servidor Debian 12 con dominio y HTTPS
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-26 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Desplegar TFlix en un servidor Debian 12 con dominio y HTTPS |
+| Prompt | «ok en ese caso me gustaria que lo despligues en este server <IP> … Con el dominio tflix.es que ya esta apuntando al server, genera el certificado ssl etc etc» |
+| Resultat | Se creó un kit de despliegue (`scripts/desplegar/`) con nginx, PHP-FPM, Let's Encrypt, Docker, cortafuegos y copias. **Falló varias veces** y se corrigió con cada error que pegué: PHP 8.5 no disponible, `grep -q` roto por `pipefail`, `php8.5-opcache` inexistente, `node_modules` borrado que rompía `undici`, PHP por defecto equivocado. Las contraseñas las escribí yo; la IA no las usó. |
+| Commit / PR | [PR #2](https://github.com/Jcanaas/TFlix/pull/2) · [`b123ec3`](https://github.com/Jcanaas/TFlix/commit/b123ec3) · [`7e86ff0`](https://github.com/Jcanaas/TFlix/commit/7e86ff0) · [`68322da`](https://github.com/Jcanaas/TFlix/commit/68322da) · [`71331e2`](https://github.com/Jcanaas/TFlix/commit/71331e2) |
+
+### 15. Que el servidor conviva con Caddy y automatizar el acceso
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-26 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Que el servidor conviva con Caddy y automatizar el acceso |
+| Prompt | «Loco no puedes sacar una clave ssh y hacerlo tu ahora tengo el puerto 80 con caddy y no hay manera bro» |
+| Resultat | Se generó una clave SSH dedicada (que instalé yo con `ssh-copy-id`), se comprobó que Caddy servía otras webs mías y se adaptó el kit para que TFlix vaya **detrás de Caddy** (HTTPS automático) sin pararlo. **Funcionó:** https://tflix.es respondió 200 con certificado válido. Se corrigió además un fallo silencioso del paso del cortafuegos (SIGPIPE). |
+| Commit / PR | [PR #2](https://github.com/Jcanaas/TFlix/pull/2) · [`c68b97b`](https://github.com/Jcanaas/TFlix/commit/c68b97b) · [`d8cf98b`](https://github.com/Jcanaas/TFlix/commit/d8cf98b) |
+
+### 16. Migrar los datos locales al servidor
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-26 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Migrar los datos locales al servidor |
+| Prompt | «No se pueden pasar los datos de mi db a esa ?» |
+| Resultat | Se crearon `preparar_datos.py`, `restaurar_datos.sh` y `migrar_datos.sh` (copia previa, verificación del paquete y opción `--excluir`). **Funcionó**; comprobé después mi rol de superadmin en el servidor. |
+| Commit / PR | [PR #2](https://github.com/Jcanaas/TFlix/pull/2) · [`16450d9`](https://github.com/Jcanaas/TFlix/commit/16450d9) |
+
+### 17. Arreglar el botón de quitar de las listas del perfil
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-26 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Arreglar el botón de quitar de las listas del perfil |
+| Prompt | «en la lista al hacer hover se lleva el boton de quitar de la lista hay que arreglarlo» |
+| Resultat | La tarjeta ampliada por el *hover* tapaba el botón; se le dio un `z-index` y se verificó en el navegador. **Funcionó** a la primera. |
+| Commit / PR | [PR #2](https://github.com/Jcanaas/TFlix/pull/2) · [`06311ef`](https://github.com/Jcanaas/TFlix/commit/06311ef) |
+
+### 18. Mejorar la resolución de los tráilers
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-26 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Mejorar la resolución de los tráilers |
+| Prompt | «los trailes de la seccion de destacado y entiendo que los de la pantalla de detalles es ven de infarto de mal se peude arreglar? La resolucion es una patata» |
+| Resultat | Primer intento (iframe al doble de tamaño y petición de 1080p): **no mejoró** (mandé una captura: «se ve igual de mal»). Segundo intento: elegir el tráiler de mayor resolución según TMDB. **Resultado parcial:** YouTube decide la calidad y no permite forzarla. |
+| Commit / PR | [`e481d10`](https://github.com/Jcanaas/TFlix/commit/e481d10) · [`959ec84`](https://github.com/Jcanaas/TFlix/commit/959ec84) |
+
+### 19. Quitar el límite de vídeos simultáneos
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Quitar el límite de vídeos simultáneos |
+| Prompt | «Hay un bug en el que parece que hay un maximo de vidios que se pueden reproducir puedes quitar ese limite ?» |
+| Resultat | Localizó el tope de 4 sesiones del motor (`maxSesiones = 4`, respondía 429), lo hizo configurable (`TFLIX_STREAM_MAX_SESIONES`, sin tope por defecto) y añadió un test con 6 sesiones. **Funcionó** (desplegado); no se probó con más de 4 reproducciones reales. |
+| Commit / PR | [`d6805b1`](https://github.com/Jcanaas/TFlix/commit/d6805b1) |
+
+### 20. Generar la documentación y el registro de IA de la entrega
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Generar la documentación y el registro de IA de la entrega |
+| Prompt | «Ahora quiero que cojas las conversaciones de JARVIS y esta para crear la documentacion y todo lo que pide la entrega de la actidad de clase» |
+| Resultat | Se generaron el `README`, los documentos `docs/01`–`06`, este registro y el `CHANGELOG` a partir de las conversaciones y del repositorio, con capturas reales de la aplicación. Los datos que no constan en ellas (compañero/a de pareja, fechas de entrega) se dejan marcados para completar a mano. |
+| Commit / PR | Esta misma entrega |
+
