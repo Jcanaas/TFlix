@@ -35,7 +35,7 @@ function buscarEpisodio (videos, episodio) {
   return coincidencias.length === 1 ? coincidencias[0] : null
 }
 
-export function crearMotor ({ secreto, Cliente, trackersPermitidos = [], ttl = TTL, espera = 180000, maxSesiones = 4, lanzar = spawn, ffmpeg = 'ffmpeg', ffprobe = 'ffprobe', directorioBase = tmpdir(), inactividadMinima = 10 * 60 * 1000 }) {
+export function crearMotor ({ secreto, Cliente, trackersPermitidos = [], ttl = TTL, espera = 180000, maxSesiones = Infinity, lanzar = spawn, ffmpeg = 'ffmpeg', ffprobe = 'ffprobe', directorioBase = tmpdir(), inactividadMinima = 10 * 60 * 1000 }) {
   if (!/^[a-f0-9]{64,128}$/.test(secreto ?? '')) throw Error('Se requiere un secreto hexadecimal de 32 a 64 bytes')
   const sesiones = new Map(); const limpiezas = new Set(); const hashesActivos = new Set(); let cerrando = false; let pendientes = 0
   const cliente = new Cliente({ dht: false, lsd: false, utPex: false, natUpnp: false, natPmp: false, webSeeds: false, maxConns: 30 })
