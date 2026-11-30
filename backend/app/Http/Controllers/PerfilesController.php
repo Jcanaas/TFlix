@@ -37,6 +37,30 @@ class PerfilesController extends Controller
         return response()->json(['usuarios' => $usuarios->map(fn (User $usuario): array => $this->resumen($usuario))]);
     }
 
+    /** Directorio de todas las cuentas (solo con sesión): paginado, con búsqueda opcional por nombre y si la persona sigue a cada una. */
+    public function directorio(Request $request): JsonResponse
+    {
+        $consulta = trim((string) $request->query('q', ''));
+        $consulta = mb_substr($consulta, 0, 60);
+        $pagina = User::query()
+            ->when($consulta !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($consulta, '%_\\').'%'))
+            ->orderBy('name')->orderBy('id')
+            ->paginate(24, ['*'], 'pagina');
+        $siguiendo = DB::table('seguimientos')->where('seguidor_id', $request->user()->id)
+            ->whereIn('seguido_id', $pagina->pluck('id'))->pluck('seguido_id')->all();
+
+        return response()->json([
+            'usuarios' => $pagina->getCollection()->map(fn (User $usuario): array => [
+                ...$this->resumen($usuario),
+                'es_yo' => $usuario->id === $request->user()->id,
+                'siguiendo' => in_array($usuario->id, $siguiendo, true),
+            ])->values(),
+            'total' => $pagina->total(),
+            'pagina' => $pagina->currentPage(),
+            'paginas' => $pagina->lastPage(),
+        ]);
+    }
+
     public function perfil(Request $request, int $id): JsonResponse
     {
         $usuario = User::query()->findOrFail($id);

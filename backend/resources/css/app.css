@@ -598,6 +598,25 @@ ul { margin: 0; padding: 0; list-style: none; }
   .catalogo-filtros-peliculas .catalogo-filtro { flex: 1 1 calc(var(--sp-8) * 4); }
 }
 
+/* Social · directorio de personas */
+.directorio { display: grid; gap: var(--sp-4); }
+.directorio-buscar { display: flex; align-items: center; gap: var(--sp-3); max-width: calc(var(--sp-8) * 14); padding: var(--sp-2) var(--sp-4); border: solid thin var(--line); border-radius: var(--r-sm); background: var(--surface-1); color: var(--text-3); }
+.directorio-buscar:focus-within { border-color: var(--accent); }
+.directorio-buscar .icono { width: var(--sp-4); height: var(--sp-4); flex: none; }
+.directorio-buscar input { flex: 1 1 0; min-width: 0; padding: var(--sp-2) 0; border: 0; background: none; color: var(--text); font: inherit; }
+.directorio-buscar input:focus-visible { outline: none; }
+.directorio-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-8) * 11)), 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.directorio-lista li { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border: solid thin var(--line); border-radius: var(--r-sm); background: var(--surface-1); }
+.directorio-persona { display: flex; flex: 1 1 0; align-items: center; gap: var(--sp-3); min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.directorio-persona > span { display: grid; gap: var(--sp-1); min-width: 0; }
+.directorio-persona strong, .directorio-persona small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.directorio-persona small { color: var(--text-3); font-size: var(--fs-xs); }
+.directorio-lista .boton { flex: none; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
+.directorio-yo { flex: none; color: var(--text-3); font-size: var(--fs-sm); }
+.directorio-paginas { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--sp-4); color: var(--text-2); font-size: var(--fs-sm); }
+.directorio-paginas .boton { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
+.directorio-paginas .boton:disabled { opacity: .5; cursor: default; }
+
 /* Moderación y roles */
 .etiqueta-spoiler { display: inline-block; margin-right: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-full); background: var(--warn); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; }
 .resena-spoiler { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border: dashed thin var(--line); border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); }
