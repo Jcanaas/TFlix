@@ -87,6 +87,59 @@ class BsoTest extends TestCase
         $this->getJson('/catalogo/bso?q=El señor de los anillos')->assertOk()->assertJsonCount(1, 'albumes');
     }
 
+    public function test_youtube_busca_un_video_largo_incrustable_con_la_clave_en_cabecera_y_no_la_expone(): void
+    {
+        config(['services.youtube.key' => 'clave-secreta-de-prueba']);
+        Http::fake(['www.googleapis.com/*' => Http::response(['items' => [['id' => ['videoId' => 'abc123XYZ_-'], 'snippet' => ['title' => 'Dune Part Two OST (Full Album)']]]])]);
+
+        $r = $this->getJson('/catalogo/bso/youtube?q=Dune Part Two Hans Zimmer')->assertOk()
+            ->assertJsonPath('tipo', 'video')->assertJsonPath('id', 'abc123XYZ_-');
+
+        $this->assertStringNotContainsString('clave-secreta-de-prueba', $r->getContent());
+        Http::assertSent(fn (Request $p) => $p->hasHeader('x-goog-api-key', 'clave-secreta-de-prueba') && ! str_contains($p->url(), 'clave-secreta-de-prueba')
+            && $p['videoEmbeddable'] === 'true' && $p['videoDuration'] === 'long');
+        $this->getJson('/catalogo/bso/youtube?q=dune part two hans zimmer')->assertOk();
+        Http::assertSentCount(1);
+    }
+
+    public function test_youtube_acepta_un_video_de_cualquier_duracion_si_no_hay_uno_largo(): void
+    {
+        config(['services.youtube.key' => 'k']);
+        Http::fake(['www.googleapis.com/*' => Http::sequence()
+            ->push(['items' => []])
+            ->push(['items' => [['id' => ['videoId' => 'dQw4w9WgXcQ'], 'snippet' => ['title' => 'Tema principal']]]])]);
+
+        $this->getJson('/catalogo/bso/youtube?q=Interstellar')->assertOk()->assertJsonPath('id', 'dQw4w9WgXcQ');
+        Http::assertSent(fn (Request $p) => $p['videoDuration'] === 'any');
+    }
+
+    public function test_youtube_sin_clave_o_con_consulta_invalida_no_llama_al_servicio(): void
+    {
+        Http::fake();
+        config(['services.youtube.key' => '']);
+
+        $this->getJson('/catalogo/bso/youtube?q=Dune')->assertStatus(503);
+        config(['services.youtube.key' => 'k']);
+        $this->getJson('/catalogo/bso/youtube?q=a')->assertStatus(422);
+        Http::assertNothingSent();
+    }
+
+    public function test_youtube_con_cuota_agotada_responde_502(): void
+    {
+        config(['services.youtube.key' => 'k']);
+        Http::fake(['www.googleapis.com/*' => Http::response(['error' => 'cuota'], 403)]);
+
+        $this->getJson('/catalogo/bso/youtube?q=Dune')->assertStatus(502);
+    }
+
+    public function test_youtube_descarta_identificadores_no_validos(): void
+    {
+        config(['services.youtube.key' => 'k']);
+        Http::fake(['www.googleapis.com/*' => Http::response(['items' => [['id' => ['videoId' => 'no valido!'], 'snippet' => []]]])]);
+
+        $this->getJson('/catalogo/bso/youtube?q=Dune')->assertNotFound();
+    }
+
     public function test_album_lista_las_pistas_ordenadas_con_vista_previa_valida(): void
     {
         Http::fake(['itunes.apple.com/lookup*' => Http::response(['results' => [

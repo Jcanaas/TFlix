@@ -70,6 +70,54 @@ class BsoController extends Controller
         return response()->json(['album' => $this->resumenAlbum($coleccion), 'pistas' => $pistas]);
     }
 
+    /**
+     * Vídeo de YouTube (largo e incrustable) con la banda sonora, para oír las canciones enteras sin cuenta.
+     * La clave de la API nunca sale del servidor y la respuesta se guarda un día para ahorrar cuota.
+     */
+    public function youtube(Request $peticion): JsonResponse
+    {
+        $consulta = trim((string) $peticion->query('q', ''));
+        if (mb_strlen($consulta) < 2 || mb_strlen($consulta) > 150) {
+            return response()->json(['error' => 'Escribe entre 2 y 150 caracteres.'], 422);
+        }
+        $clave = config('services.youtube.key');
+        if (! is_string($clave) || $clave === '') {
+            return response()->json(['error' => 'La reproducción completa no está configurada en este servidor.'], 503);
+        }
+
+        $guardado = Cache::get('bso-youtube-'.sha1(mb_strtolower($consulta)));
+        $resultado = is_array($guardado) ? $guardado : null;
+        if ($resultado === null) {
+            try {
+                // Primero un vídeo largo (el álbum entero) que se pueda incrustar; si no hay, cualquier vídeo incrustable.
+                foreach (['long', 'any'] as $duracion) {
+                    $respuesta = Http::withHeaders(['x-goog-api-key' => $clave])->withoutRedirecting()->connectTimeout(5)->timeout(10)
+                        ->get('https://www.googleapis.com/youtube/v3/search', [
+                            'part' => 'snippet', 'type' => 'video', 'q' => $consulta.' full soundtrack', 'maxResults' => 1,
+                            'videoEmbeddable' => 'true', 'videoSyndicated' => 'true', 'videoDuration' => $duracion, 'safeSearch' => 'moderate',
+                        ]);
+                    if (! $respuesta->successful()) {
+                        return response()->json(['error' => 'YouTube no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
+                    }
+                    $item = $respuesta->object()->items[0] ?? null;
+                    $id = $item->id->videoId ?? null;
+                    if (is_string($id) && preg_match('/\A[A-Za-z0-9_-]{6,64}\z/', $id) === 1) {
+                        $resultado = ['tipo' => 'video', 'id' => $id, 'titulo' => is_string($item->snippet->title ?? null) ? $item->snippet->title : ''];
+                        break;
+                    }
+                }
+            } catch (ConnectionException) {
+                return response()->json(['error' => 'YouTube no está disponible ahora mismo. Prueba de nuevo en un rato.'], 502);
+            }
+            if ($resultado === null) {
+                return response()->json(['error' => 'No hemos encontrado esa banda sonora completa en YouTube.'], 404);
+            }
+            Cache::put('bso-youtube-'.sha1(mb_strtolower($consulta)), $resultado, now()->addDay());
+        }
+
+        return response()->json($resultado);
+    }
+
     private function resumenAlbum(object $a): array
     {
         return [

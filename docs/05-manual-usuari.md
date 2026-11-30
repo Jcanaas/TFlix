@@ -47,11 +47,9 @@ En el álbum verás **todas las pistas** con su duración. Pulsa una para escuch
 
 ![Álbum de una banda sonora sonando](capturas/12-bso-album-escritorio.png)
 
-**¿Quieres oír las canciones enteras?** Pulsa **Escuchar canciones enteras**: se abre el reproductor de Apple Music dentro de TFlix. Si inicias sesión en él con tu cuenta de Apple Music, las canciones suenan completas; sin cuenta, solo 30 s. También puedes abrir el álbum directamente en Apple Music.
+**¿Quieres oír las canciones enteras?** Pulsa **Escuchar canciones enteras**: TFlix busca un vídeo de YouTube con la banda sonora completa y lo muestra dentro de la página, sin necesidad de cuenta. Si no es la banda sonora que buscabas, hay un enlace para abrirlo en YouTube.
 
-![Reproductor de Apple Music incrustado](capturas/13-bso-reproductor-completo.png)
-
-> **Límites:** los fragmentos propios de TFlix duran 30 s (lo que ofrece Apple gratis) y TFlix aún no indica en qué minuto de la película aparece cada pista.
+> **Límites:** las pistas de la lista suenan 30 s (lo que ofrece Apple gratis); el vídeo de YouTube suena entero pero no se separa por pistas. TFlix aún no indica en qué minuto de la película aparece cada pista.
 
 ### Controles del reproductor
 

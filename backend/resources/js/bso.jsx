@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icono } from './iconos.jsx';
 
-// Pestaña «BSO»: busca la banda sonora de una película y permite escuchar las pistas (fragmentos de 30 s de Apple Music).
+// Pestaña «BSO»: busca la banda sonora de una película y permite escuchar las pistas (fragmentos de 30 s de Apple Music y canciones enteras desde YouTube).
 const minutos = (ms) => (Number.isFinite(ms) ? `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}` : '');
 
 async function pedir(ruta) {
@@ -21,7 +21,8 @@ export default function Bso({ consultaInicial = '' }) {
     const [actual, setActual] = useState(-1);
     const [sonando, setSonando] = useState(false);
     const [avance, setAvance] = useState(0);
-    const [completo, setCompleto] = useState(false);   // reproductor incrustado de Apple Music (canciones enteras con cuenta de Apple Music)
+    const [completo, setCompleto] = useState(null);   // { tipo, id } de YouTube: las canciones enteras, sin cuenta
+    const [buscandoCompleto, setBuscandoCompleto] = useState(false);
     const audio = useRef(null);
 
     useEffect(() => { if (consultaInicial.trim().length >= 2) buscar(consultaInicial); }, []);
@@ -39,16 +40,23 @@ export default function Bso({ consultaInicial = '' }) {
         try { setAbierto(await pedir(`/catalogo/bso/${id}`)); } catch (fallo) { setError(fallo.message); } finally { setCargando(false); }
     }
 
-    function parar() { setCompleto(false); audio.current?.pause(); setActual(-1); setSonando(false); setAvance(0); }
+    function parar() { setCompleto(null); audio.current?.pause(); setActual(-1); setSonando(false); setAvance(0); }
 
     function tocar(indice) {
-        setCompleto(false);
+        setCompleto(null);
         const pista = abierto?.pistas[indice];
         if (!pista?.vista_previa || !audio.current) return;
         if (indice === actual) { if (audio.current.paused) audio.current.play().catch(() => {}); else audio.current.pause(); return; }
         setActual(indice); setAvance(0);
         audio.current.src = pista.vista_previa;
         audio.current.play().catch(() => setError('El navegador no ha permitido reproducir el audio. Pulsa de nuevo.'));
+    }
+
+    async function alternarCompleto() {
+        if (completo) { setCompleto(null); return; }
+        audio.current?.pause();
+        setBuscandoCompleto(true); setError('');
+        try { setCompleto(await pedir(`/catalogo/bso/youtube?q=${encodeURIComponent(`${abierto.album.nombre} ${abierto.album.artista}`)}`)); } catch (fallo) { setError(fallo.message); } finally { setBuscandoCompleto(false); }
     }
 
     function alTerminar() {
@@ -106,13 +114,13 @@ export default function Bso({ consultaInicial = '' }) {
                     <h3>{abierto.album.nombre}</h3>
                     <p className="social-subtitulo">{abierto.album.artista}{abierto.album.anio ? ` · ${abierto.album.anio}` : ''} · {abierto.pistas.length} pistas</p>
                     <button type="button" className="boton boton-principal" disabled={primera < 0} onClick={() => tocar(primera)}><Icono nombre="reproducir" /> Escuchar la banda sonora</button>
-                    {abierto.album.incrustado && <button type="button" className="boton boton-secundario" aria-pressed={completo} onClick={() => { audio.current?.pause(); setCompleto(!completo); }}><Icono nombre="musica" /> {completo ? 'Cerrar el reproductor completo' : 'Escuchar canciones enteras'}</button>}
+                    <button type="button" className="boton boton-secundario" aria-pressed={!!completo} disabled={buscandoCompleto} onClick={alternarCompleto}><Icono nombre="musica" /> {completo ? 'Cerrar el reproductor completo' : buscandoCompleto ? 'Buscando…' : 'Escuchar canciones enteras'}</button>
                 </div>
             </div>
-            {completo && abierto.album.incrustado && <div className="bso-completo">
-                <iframe title={`Reproductor de Apple Music: ${abierto.album.nombre}`} src={abierto.album.incrustado} allow="autoplay *; encrypted-media *; clipboard-write"
-                    sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation" loading="lazy" />
-                <p>Las canciones suenan <strong>enteras</strong> si inicias sesión con tu cuenta de Apple Music en el propio reproductor; sin cuenta, suenan 30 s. <a href={abierto.album.enlace} target="_blank" rel="noopener noreferrer">Abrir en Apple Music</a></p>
+            {completo && <div className="bso-completo">
+                <iframe title={`Reproductor de YouTube: ${completo.titulo || abierto.album.nombre}`} loading="lazy" allow="autoplay; encrypted-media; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen
+                    src={completo.tipo === 'playlist' ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(completo.id)}` : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(completo.id)}`} />
+                <p>Suenan las canciones enteras desde YouTube. Si no es la banda sonora que buscabas, <a href={completo.tipo === 'playlist' ? `https://www.youtube.com/playlist?list=${encodeURIComponent(completo.id)}` : `https://www.youtube.com/watch?v=${encodeURIComponent(completo.id)}`} target="_blank" rel="noopener noreferrer">ábrela en YouTube</a>.</p>
             </div>}
             <ol className="bso-pistas">{abierto.pistas.map((p, i) => <li key={`${p.numero}-${p.nombre}`} className={i === actual ? 'bso-actual' : undefined}>
                 <button type="button" className="bso-pista" disabled={!p.vista_previa} onClick={() => tocar(i)} aria-label={`${i === actual && sonando ? 'Pausar' : 'Escuchar'} ${p.nombre}`} aria-pressed={i === actual && sonando}>
@@ -121,7 +129,7 @@ export default function Bso({ consultaInicial = '' }) {
                     {i === actual && <span className="bso-progreso" aria-hidden="true" style={{ '--avance': Math.round(avance * 100) }} />}
                 </button>
             </li>)}</ol>
-            <p className="bso-creditos">Datos y fragmentos de audio de Apple Music (iTunes). Solo se reproducen los 30 segundos que Apple ofrece como vista previa.</p>
+            <p className="bso-creditos">Datos y fragmentos de 30 s de Apple Music (iTunes). Las canciones enteras las reproduce YouTube.</p>
         </section>}
     </div>;
 }

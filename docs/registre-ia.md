@@ -35,6 +35,7 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | 21 | Hacer la aplicación usable en el móvil |
 | 22 | Pantalla con todos los usuarios de la app |
 | 23 | Nueva función BSO: buscar bandas sonoras y escuchar sus pistas |
+| 24 | Oír las canciones enteras de la BSO con YouTube |
 
 ---
 
@@ -291,3 +292,13 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Resultat | Se eligió la API pública de búsqueda de iTunes (sin clave) y se implementó la búsqueda de álbumes, la lista de pistas y un reproductor con los fragmentos de 30 s, con tests y capturas. **Parcial:** las pistas se escuchan, pero solo 30 s cada una, y **no se puede indicar el minuto en que suena cada pista** porque no existe una fuente pública fiable de ese dato (se propuso hacerlo con aportaciones de los usuarios, que requiere una tabla nueva). |
 | Commit / PR | [`ff4952c`](https://github.com/Jcanaas/TFlix/commit/ff4952c) |
 
+### 24. Oír las canciones enteras de la BSO con YouTube
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Que la BSO no se limite a fragmentos de 30 s |
+| Prompt | «Ostia pero solo puedo escuchar cachos no la cancion entera :c» y después «Pues venga en yt ya esta la api en en env, quiero que la copies al server tu» |
+| Resultat | Primero se probó un reproductor incrustado de Apple Music (solo suena entero con su suscripción) y se pasó a YouTube a petición mía. Se añadió `GET /catalogo/bso/youtube` (la clave nunca sale del servidor, caché de 24 h) y la clave viaja al servidor con el kit de despliegue. **Parcial:** el primer intento con listas de reproducción de YouTube daba vídeos no disponibles y se cambió a un vídeo largo incrustable; la reproducción real de YouTube no pudo comprobarse en el navegador sin pantalla de las pruebas, solo la búsqueda y la incrustación. |
+| Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |

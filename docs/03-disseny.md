@@ -9,7 +9,7 @@ flowchart LR
     X -->|FastCGI socket| P[PHP-FPM · Laravel 13]
     P --> DB[(SQLite)]
     P -->|HTTP + secreto compartido<br/>127.0.0.1:43127| M[Motor de streaming<br/>Docker aislado<br/>Node · WebTorrent · FFmpeg]
-    P -->|HTTPS| T[TMDB · Kitsu · Torrentio<br/>OpenSubtitles · iTunes Search]
+    P -->|HTTPS| T[TMDB · Kitsu · Torrentio<br/>OpenSubtitles · iTunes Search · YouTube Data API]
     P -->|proceso Node de usar y tirar| S[search.mjs<br/>YTS · TPB · 1337x · Nyaa]
     M -->|BitTorrent| W[(Red P2P)]
 ```
@@ -162,6 +162,7 @@ La API es JSON y comparte la sesión de Laravel (cookie + token CSRF: `GET /comu
 | `GET /catalogo/fuentes` | Fuentes de reproducción de un título/episodio |
 | `GET /catalogo/subtitulos` · `/{id}` | Búsqueda y descarga de subtítulos |
 | `GET /catalogo/bso?q=` | Álbumes de bandas sonoras por título de película (iTunes Search; caché 6 h) |
+| `GET /catalogo/bso/youtube?q=` | Vídeo largo e incrustable de YouTube con la banda sonora (clave en el servidor, caché 24 h) |
 | `GET /catalogo/bso/{id}` | Pistas de un álbum con duración y fragmento de 30 s |
 
 ### Reproducción (`routes/web.php`)

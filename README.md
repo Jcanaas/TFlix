@@ -20,7 +20,7 @@
 - Reproducción en *streaming* con progreso, subtítulos (OpenSubtitles), conversión de audio, velocidad, miniaturas en la barra y «Seguir viendo».
 - Comunidad: cuenta, reseñas con «me gusta» y comentarios, favoritos, listas (también compartidas), seguidores y amigos, avisos instantáneos y salas para ver con amigos con chat.
 - Roles: usuario, administrador y superadmin (moderación de reseñas, gestión de cuentas y película destacada del inicio).
-- **BSO:** busca la banda sonora de una película y escucha las pistas (fragmentos de 30 s de Apple Music).
+- **BSO:** busca la banda sonora de una película y escucha las pistas (fragmentos de 30 s de Apple Music y canciones enteras desde YouTube).
 - Directorio de personas dentro de **Social**, con búsqueda y botón de seguir.
 - Instalable como aplicación (PWA) y adaptada al móvil.
 
@@ -35,7 +35,7 @@
 | Servidor | Debian 12, nginx + PHP-FPM detrás de Caddy (HTTPS automático) |
 | Calidad | `scripts/comprobar.py`: PHPUnit, tests de Node y Python, Pint, comprobación de tokens y *build* |
 | Errores | Sentry opcional (sin datos sensibles) |
-| APIs externas | TMDB, Kitsu/Cinemeta, Torrentio, OpenSubtitles, YouTube (tráilers), iTunes Search (bandas sonoras) |
+| APIs externas | TMDB, Kitsu/Cinemeta, Torrentio, OpenSubtitles, YouTube (tráilers y canciones enteras de la BSO), iTunes Search (bandas sonoras) |
 
 ## Herramientas de IA utilizadas
 
