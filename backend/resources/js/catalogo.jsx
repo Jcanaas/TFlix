@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Icono } from './iconos.jsx';
 import VerConAmigos from './sala.jsx';
 import Bso from './bso.jsx';
@@ -10,7 +11,7 @@ import Persona, { FotoPersona } from './persona.jsx';
 import Bienvenida from './bienvenida.jsx';
 import { conInstruccion, falloCatalogo, falloReproduccion, mensajeError } from './errores.js';
 import { anioMaximo, generosPeliculas, leerFiltros, leerVistaPeliculas, parametrosPeliculas } from './filtros-catalogo.js';
-import { debeMarcarseVisto, debeMostrarBienvenida, etiquetaLlana, fuentePuedeTardar, guardarBienvenida } from './almacen.js';
+import { debeMarcarseVisto, debeMostrarBienvenida, etiquetaLlana, fuentePuedeTardar, guardarBienvenida, resumenPreparacion } from './almacen.js';
 import { leerListasInicio, listasParaInicio, debeSubtitularSolo, subtituloAutomatico, pistaCastellano, desfaseSub, desplazarCues, etiquetaOnline, guardarDesfaseSub, preferenciasSerie, guardarPreferenciaSerie, VELOCIDADES, velocidadGuardada, guardarVelocidad, textoVelocidad, MINIATURA, posicionMiniatura, pistaEquivalente, audioInicial, textoDesfase, alternarLista, audioAConvertir, claveCue, cuesRelativos, etiquetaSubtitulo, parsearVtt, subtituloPorDefecto, ventanasNecesarias, audioIncompatible, claveItem, estadoYoutube, etiquetaFuente, filtrarFuentes, opcionesFiltro, tiempoYoutube, trailerVisible, ventanaSaltar, etiquetaPista, guardarProgreso, mejorFuente, obtenerLista, obtenerProgreso, quitarProgreso, seguirViendo, siguienteEpisodio, textoDuracion, marcaEpisodio, textoProximo, textoVisitas, urlFondo, urlTrailer } from './almacen.js';
 
 const almacen = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
@@ -39,11 +40,13 @@ function BotonLista({ item, className = 'boton boton-secundario' }) {
     const { usuario, principal, alternarEnLista } = useCuenta();
     const lista = useMiLista();
     const dentro = lista.some((x) => claveItem(x) === claveItem(item));
+    const [tocado, setTocado] = useState(false);   // solo se anima el icono tras pulsar, no al montar
     const alternar = () => {
+        setTocado(true);
         if (usuario) { if (principal) alternarEnLista(principal, item).catch(() => {}); return; }
         alternarLista(almacen, item); avisarCambio();
     };
-    return <button type="button" className={className} aria-pressed={dentro} onClick={alternar}><Icono nombre={dentro ? 'check' : 'mas'} /> Mi lista</button>;
+    return <button type="button" className={className} aria-pressed={dentro} onClick={alternar}><Icono key={String(dentro)} nombre={dentro ? 'check' : 'mas'} className={tocado ? (dentro ? 'icono-dibuja' : 'icono-pop') : ''} /> Mi lista</button>;
 }
 
 // Tráiler de YouTube de fondo: se monta mudo tras una pausa y solo se muestra (tapando el póster) cuando YouTube avisa
@@ -97,6 +100,7 @@ const urlPoster = (poster) => typeof poster === 'string' && /^\/[A-Za-z0-9_-]+\.
 
 const estadosProveedor = { ok: 'disponible', sin_configurar: 'catálogo sin configurar', sin_id_imdb: 'sin ID de IMDb', node_requerido: 'falta Node.js', no_disponible: 'no disponible', respuesta_invalida: 'respuesta no válida' };
 
+const CUENTA_SIGUIENTE = 8;   // segundos antes de pasar solo al siguiente episodio
 function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, siguiente = null, nombre = '', idiomaFuente = '', otraFuente = null, marcas = null }) {
     const { cargando: cargandoCuenta, alternarVisto } = useCuenta();
     const [estado, setEstado] = useState({ preparando: true });
@@ -668,13 +672,13 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
         // El flujo convertido puede cortarse antes del final físico del archivo.
         if (compatible && (!compatible.listo || (duracionTotal > 0 && !debeMarcarseVisto(tiempoReal(evento.currentTarget), duracionTotal)))) return;
         completar();
-        if (siguiente) setCuenta(8);
+        if (siguiente) setCuenta(CUENTA_SIGUIENTE);
     }
 
     return <section className="catalogo-reproduccion" aria-label="Reproducción">
         <h4>Reproducción</h4>
         <div role="status" aria-live="polite">{estado.detenida ? 'Reproducción detenida. La descarga se ha detenido y no continúa en segundo plano.' : estado.preparando ? 'Iniciando reproducción…' : datos?.estado === 'preparando' ? 'Preparando el vídeo; puede tardar varios minutos.' : datos?.estado === 'listo' ? (estadoVideo === 'esperando' ? 'Esperando datos para reproducir; puede tardar varios minutos.' : estadoVideo === 'reproduciendo' ? 'Reproduciendo vídeo.' : 'Vídeo preparado.') : ''}</div>
-        {datos && <p>Descarga global: {Math.round(datos.progreso * 100)} % · Descargados: {datos.descargados} bytes · Velocidad: {datos.velocidad} bytes/s · Pares: {datos.pares}. El porcentaje global no garantiza que los datos necesarios para reproducir estén disponibles.</p>}
+        {datos?.estado === 'preparando' && !estado.detenida && <Preparacion datos={datos} fondo={urlPoster(item?.poster)} />}
         {estado.error && <p role="alert" className="catalogo-error">{estado.error}</p>}
         {errorVisto && <div role="alert" className="catalogo-error"><p>No se pudo guardar la marca de visto.</p><button type="button" onClick={() => { setErrorVisto(false); setMarcarPendiente(true); }}>Volver a intentar</button></div>}
         {!estado.detenida && !estado.error && <button type="button" onClick={() => detenerRef.current?.()}>Parar la reproducción</button>}
@@ -741,6 +745,7 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
                 <button type="button" className="boton-reproducir" onClick={() => saltar(0, ventana.destino)} title="Atajo: I"><Icono nombre="siguiente" /> {ventana.tipo === 'intro' ? 'Saltar intro' : 'Saltar créditos'}</button>
             </div>}
             {cuenta !== null && siguiente && <div className="siguiente-aviso" role="status">
+                <span className="cuenta-anillo" aria-hidden="true" style={{ '--avance': cuenta / CUENTA_SIGUIENTE }}><span>{cuenta}</span></span>
                 <p>Siguiente: {siguiente.nombre || `Episodio ${siguiente.numero}`} en {cuenta} s</p>
                 <button type="button" className="boton-reproducir" onClick={siguiente.ir}><Icono nombre="reproducir" /> Ver ahora</button>
                 <button type="button" onClick={() => setCuenta(null)}>Cancelar</button>
@@ -885,7 +890,31 @@ function Fuentes({ datos, temporada, episodio, anime, automatica, ver = 0, alRep
 const urlPosterGuardable = (poster) => (typeof poster === 'string' && /^\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(poster) ? poster : null);
 const urlTmdb = (ruta, tamano) => (typeof ruta === 'string' && /^\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(ruta) ? `https://image.tmdb.org/t/p/${tamano}${ruta}` : null);
 
-function Detalle({ seleccion, volver, verInicial, abrir, abrirBso }) {
+// El póster pulsado vuela hasta su sitio en la ficha (View Transitions API); mientras carga, la ficha ya enseña ese póster.
+// Sin soporte o con «reducir movimiento», el cambio es directo.
+function conTransicion(origen, cambiar) {
+    if (!document.startViewTransition || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { cambiar(); return; }
+    document.querySelectorAll('.portada-ficha').forEach((fondo) => { fondo.style.viewTransitionName = 'none'; });   // si se abre desde otra ficha, que solo haya un origen
+    if (origen) origen.style.viewTransitionName = 'portada-ficha';
+    document.startViewTransition(() => flushSync(cambiar)).finished.finally(() => { if (origen) origen.style.viewTransitionName = ''; });
+}
+
+// Mientras el torrent arranca: anillo de progreso, un punto que late por cada persona que comparte y el fondo del título.
+function Preparacion({ datos, fondo }) {
+    const { porcentaje, pares, detalle } = resumenPreparacion(datos);
+    return <div className="preparacion">
+        {fondo && <img className="preparacion-fondo" src={fondo} alt="" />}
+        <div className="preparacion-anillo" role="progressbar" aria-label="Preparando el vídeo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={porcentaje} style={{ '--avance': porcentaje / 100 }}>
+            <span>{porcentaje} %</span>
+        </div>
+        <ul className="preparacion-pares" aria-hidden="true">{Array.from({ length: Math.min(pares, 12) }, (_, i) => <li key={i} style={{ '--i': i }} />)}</ul>
+        <p>{detalle}</p>
+        <small>El vídeo puede empezar antes de llegar al 100 %.</small>
+    </div>;
+}
+
+function Detalle({ seleccion, volver, verInicial, abrir, abrirBso, posterPrevio = null }) {
+    const [vistoTocado, setVistoTocado] = useState(false);   // anima la ✓ solo tras pulsar
     const salaDestino = useRef(null);   // hueco a la derecha del vídeo donde se pinta la sala
     const [enSala, setEnSala] = useState(false);
     const { cargando: cuentaCargando, solicitar, esVisto, alternarVisto } = useCuenta();
@@ -905,7 +934,8 @@ function Detalle({ seleccion, volver, verInicial, abrir, abrirBso }) {
     const [conTrailer, setConTrailer] = useState(false);
     const [progresoInicial] = useState(() => obtenerProgreso(almacen, seleccion));
 
-    useEffect(() => { window.scrollTo({ top: 0 }); cerrarRef.current?.focus(); }, []);
+    // De layout (y sin suavizado) para que la transición tarjeta → ficha capture la ficha ya arriba, sin salto al terminar.
+    useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); cerrarRef.current?.focus(); }, []);
 
     useEffect(() => {
         const controlador = new AbortController();
@@ -1010,12 +1040,14 @@ function Detalle({ seleccion, volver, verInicial, abrir, abrirBso }) {
         <div className="portada-degradado" aria-hidden="true" />
         <section className="catalogo-detalle" aria-label="Detalle del catálogo">
             <button ref={cerrarRef} type="button" className="detalle-volver" onClick={volver}><Icono nombre="atras" /> Volver</button>
-            <div role="status" aria-live="polite">{estado.cargando ? 'Cargando detalle…' : ''}</div>
-            {estado.cargando && <div className="esqueleto ventana-esqueleto" aria-hidden="true" />}
+            <div role="status" aria-live="polite" className="solo-lectores">{estado.cargando ? 'Cargando detalle…' : ''}</div>
+            {estado.cargando && (posterPrevio
+                ? <div className="catalogo-detalle-contenido" aria-hidden="true"><img className="portada-ficha" src={posterPrevio} alt="" /><div className="esqueleto ventana-esqueleto" /></div>
+                : <div className="esqueleto ventana-esqueleto" aria-hidden="true" />)}
             {estado.error && <div role="alert" className="catalogo-error"><p>{estado.error}</p>{!estado.sinReintento && <button type="button" onClick={() => setIntento(intento + 1)}>Volver a intentar</button>}</div>}
             {datos && <>
                 <div className="catalogo-detalle-contenido">
-                    {poster ? <img src={poster} alt={`Póster de ${datos.titulo}`} /> : <p className="sin-poster">Póster no disponible</p>}
+                    {poster ? <img className="portada-ficha" src={poster} alt={`Póster de ${datos.titulo}`} /> : <p className="sin-poster">Póster no disponible</p>}
                     <div className="catalogo-detalle-texto">
                         <h3>{datos.titulo}</h3>
                         {datos.eslogan && <p className="eslogan">{datos.eslogan}</p>}
@@ -1034,16 +1066,16 @@ function Detalle({ seleccion, volver, verInicial, abrir, abrirBso }) {
                         <h4 className="solo-lectores">Sinopsis</h4><p className="sinopsis">{typeof datos.sinopsis === 'string' && datos.sinopsis.trim() ? datos.sinopsis : 'Sinopsis no disponible.'}</p>
                         {datos.direccion?.length > 0 && <p className="ficha-creditos"><span>{enSerie ? 'Creación' : 'Dirección'}</span> {datos.direccion.map((persona, i) => <React.Fragment key={persona.id}>{i > 0 && ', '}<button type="button" className="enlace-persona" onClick={() => navegar(`/persona/${persona.id}`)}>{persona.nombre}</button></React.Fragment>)}</p>}
                         {datos.reparto?.length > 0 && <p className="ficha-creditos"><span>Reparto</span> {datos.reparto.slice(0, 4).map((persona, i) => <React.Fragment key={persona.id}>{i > 0 && ', '}<button type="button" className="enlace-persona" onClick={() => navegar(`/persona/${persona.id}`)}>{persona.nombre}</button></React.Fragment>)}{datos.reparto.length > 4 && <a href="#reparto" className="enlace-persona"> y más…</a>}</p>}
-                        <div className="portada-acciones">
-                            <button type="button" className="boton boton-principal" disabled={enSerie && episodio === ''} onClick={() => setVer((valor) => valor + 1)}><Icono nombre="reproducir" /> {hayProgreso ? 'Reanudar' : 'Ver ahora'}</button>
-                            <BotonLista item={item} />
-                            <button type="button" className="boton boton-secundario" aria-pressed={visto} disabled={marcaVisto === null} onClick={() => alternarVisto(claveTitulo, marcaVisto).catch(() => {})}
-                                title={marcaVisto === null ? 'Elige un episodio para marcarlo' : undefined}><Icono nombre={visto ? 'check' : 'ojo'} /> {enSerie ? (visto ? 'Episodio visto' : 'Marcar episodio') : (visto ? 'Vista' : 'Marcar como vista')}</button>
-                            <AnadirALista item={item} />
-                            <RecomendarAmigo item={item} />
-                            <VerConAmigos item={item} destino={salaDestino} alCambiar={setEnSala} />
-                            <button type="button" className="boton boton-secundario" onClick={() => abrirBso(item)}><Icono nombre="musica" /> Banda sonora</button>
-                        </div>
+                    </div>
+                    <div className="portada-acciones">
+                        <button type="button" className="boton boton-principal" disabled={enSerie && episodio === ''} onClick={() => setVer((valor) => valor + 1)}><Icono nombre="reproducir" /> {hayProgreso ? 'Reanudar' : 'Ver ahora'}</button>
+                        <BotonLista item={item} />
+                        <button type="button" className="boton boton-secundario" aria-pressed={visto} disabled={marcaVisto === null} onClick={() => { setVistoTocado(true); alternarVisto(claveTitulo, marcaVisto).catch(() => {}); }}
+                            title={marcaVisto === null ? 'Elige un episodio para marcarlo' : undefined}><Icono key={String(visto)} nombre={visto ? 'check' : 'ojo'} className={vistoTocado ? (visto ? 'icono-dibuja' : 'icono-pop') : ''} /> {enSerie ? (visto ? 'Episodio visto' : 'Marcar episodio') : (visto ? 'Vista' : 'Marcar como vista')}</button>
+                        <AnadirALista item={item} />
+                        <RecomendarAmigo item={item} />
+                        <VerConAmigos item={item} destino={salaDestino} alCambiar={setEnSala} />
+                        <button type="button" className="boton boton-secundario" onClick={() => abrirBso(item)}><Icono nombre="musica" /> Banda sonora</button>
                     </div>
                 </div>
                 {datos.tipo === 'serie' && <div className="catalogo-detalle-seleccion">
@@ -1150,10 +1182,10 @@ function Tarjeta({ item, vista, abrir }) {
     const poster = urlPoster(item.poster);
     const visto = esVisto(claveItem(item));
     const meta = item.etiqueta || `${textoTipo(item, vista)}${item.fecha_estreno ? ` · ${item.fecha_estreno.slice(0, 4)}` : ''}`;
-    return <button type="button" className={`tarjeta${item.actual ? ' tarjeta-actual' : ''}`} aria-label={`Ver detalle de ${item.titulo}${item.etiqueta ? `, ${item.etiqueta}` : ''}${visto ? ' (vista)' : ''}`} aria-current={item.actual ? 'true' : undefined} onClick={() => abrir(item)}>
+    return <button type="button" className={`tarjeta${item.actual ? ' tarjeta-actual' : ''}`} aria-label={`Ver detalle de ${item.titulo}${item.etiqueta ? `, ${item.etiqueta}` : ''}${visto ? ' (vista)' : ''}`} aria-current={item.actual ? 'true' : undefined} onClick={(evento) => abrir(item, false, evento.currentTarget.querySelector('img'))}>
         {visto && <span className="tarjeta-visto" aria-hidden="true"><Icono nombre="check" /></span>}
         {item.etiqueta && <span className="tarjeta-etiqueta" aria-hidden="true">{item.etiqueta}</span>}
-        {poster ? <img src={poster} alt="" loading="lazy" /> : <span className="tarjeta-vacia" aria-hidden="true">{item.titulo}</span>}
+        {poster ? <img src={poster} alt="" loading="lazy" ref={(img) => { if (img?.complete) img.classList.add('cargada'); }} onLoad={(evento) => evento.currentTarget.classList.add('cargada')} onError={(evento) => evento.currentTarget.classList.add('cargada')} /> : <span className="tarjeta-vacia" aria-hidden="true">{item.titulo}</span>}
         <span className="tarjeta-pie"><span className="tarjeta-titulo">{item.titulo}</span><span className="tarjeta-meta">{meta}</span></span>
         {item.progreso > 0 && <span className="tarjeta-progreso" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(item.progreso * 100))}%` }} /></span>}
     </button>;
@@ -1184,7 +1216,7 @@ function Fila({ titulo, items, vista, abrir, alQuitar = null }) {
         <h2>{titulo}</h2>
         <div className="fila-marco">
             <button type="button" className="fila-flecha fila-flecha-izq" aria-label={`Desplazar ${titulo} a la izquierda`} onClick={() => mover(-1)}>‹</button>
-            <ul className="fila-pista" ref={pista}>{items.map((item) => <li key={clave(item)} className={saliendo.includes(clave(item)) ? 'saliendo' : undefined}>
+            <ul className="fila-pista" ref={pista}>{items.map((item, indice) => <li key={clave(item)} className={saliendo.includes(clave(item)) ? 'saliendo' : undefined} style={{ '--i': Math.min(indice, 8) }}>
                 <Tarjeta item={item} vista={vista} abrir={abrir} />
                 {alQuitar && <button type="button" className="tarjeta-quitar" aria-label={`Quitar «${item.titulo}» de ${titulo}`} title={`Quitar de ${titulo}`} onClick={(evento) => quitar(evento, item)} tabIndex={saliendo.includes(clave(item)) ? -1 : 0}><Icono nombre="cerrar" /></button>}
             </li>)}</ul>
@@ -1377,6 +1409,7 @@ export default function Catalogo() {
     const [personas, setPersonas] = useState({});
     const [intentoPersonas, setIntentoPersonas] = useState(0);
     const [seleccion, setSeleccion] = useState(() => rutaASeleccion(window.location.pathname));
+    const [posterPrevio, setPosterPrevio] = useState(null);   // póster de la tarjeta pulsada: se ve en la ficha mientras carga
     const [solida, setSolida] = useState(false);
     const [verInicial, setVerInicial] = useState(false);
     const [sugerencias, setSugerencias] = useState([]);
@@ -1515,12 +1548,16 @@ export default function Catalogo() {
         setVista(vista === 'anime' ? 'anime' : 'buscar');
     }
 
-    function abrir(item, verYa = false) {
+    function abrir(item, verYa = false, origen = null) {
         const tipoItem = item.tipo || 'pelicula';
-        setVerInicial(verYa === true);
-        setSugerencias([]);
-        setAbiertas(false);
-        irA(vista === 'anime' || item.catalogo === 'anime' ? `/anime/${tipoItem}/${encodeURIComponent(item.id)}` : `/${tipoItem}/${encodeURIComponent(item.id)}`);
+        const ruta = vista === 'anime' || item.catalogo === 'anime' ? `/anime/${tipoItem}/${encodeURIComponent(item.id)}` : `/${tipoItem}/${encodeURIComponent(item.id)}`;
+        conTransicion(origen, () => {
+            setVerInicial(verYa === true);
+            setSugerencias([]);
+            setAbiertas(false);
+            setPosterPrevio({ ruta, url: urlPoster(item.poster) });
+            irA(ruta);
+        });
     }
 
     function volver() {
@@ -1556,7 +1593,7 @@ export default function Catalogo() {
 
         {seleccion?.perfil ? <Perfil id={seleccion.perfil} abrir={abrir} Tarjeta={Tarjeta} />
         : seleccion?.persona ? <Persona id={seleccion.persona} abrir={abrir} Tarjeta={Tarjeta} ir={{ volver }} />
-        : seleccion ? <Detalle key={`${seleccion.catalogo}-${seleccion.tipo}-${seleccion.id}`} seleccion={seleccion} volver={volver} verInicial={verInicial} abrir={abrir} abrirBso={irABso} />
+        : seleccion ? <Detalle key={`${seleccion.catalogo}-${seleccion.tipo}-${seleccion.id}`} seleccion={seleccion} volver={volver} verInicial={verInicial} abrir={abrir} abrirBso={irABso} posterPrevio={posterPrevio?.ruta === window.location.pathname ? posterPrevio.url : null} />
         : vista === 'inicio' ? <Inicio abrir={abrir} />
         : vista === 'social' ? <Social abrir={abrir} />
         : vista === 'bso' ? <Bso key={JSON.stringify(entradaBso)} consultaInicial={entradaBso.consulta ?? ''} obraInicial={entradaBso.obra ?? null} />

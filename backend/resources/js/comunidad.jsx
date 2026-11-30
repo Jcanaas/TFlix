@@ -435,7 +435,7 @@ function VentanaAlmacenamiento({ cerrar }) {
 export function Estrellas({ valor, cambiar, tamano = '' }) {
     return <span className={`estrellas ${tamano}`} role={cambiar ? 'radiogroup' : 'img'} aria-label={cambiar ? 'Puntuación' : `${valor} de 5`}>
         {[1, 2, 3, 4, 5].map((n) => (cambiar
-            ? <button key={n} type="button" role="radio" aria-checked={valor === n} aria-label={`${n} de 5`} onClick={() => cambiar(n)}><Icono nombre="estrella" relleno={n <= valor} /></button>
+            ? <button key={n} type="button" role="radio" aria-checked={valor === n} aria-label={`${n} de 5`} onClick={() => cambiar(n)}><Icono key={String(n <= valor)} nombre="estrella" relleno={n <= valor} className={n <= valor ? 'icono-pop' : ''} /></button>
             : <Icono key={n} nombre="estrella" relleno={n <= Math.round(valor)} />))}
     </span>;
 }

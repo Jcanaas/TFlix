@@ -618,3 +618,13 @@ export const agregarToasts = (toasts, nuevos) => {
     return [...actuales, ...sinRepetir].slice(-MAX_TOASTS);
 };
 export const etiquetaAccionAviso = (tipo) => ({ seguidor: 'Ver perfil', resena: 'Ver título', recomendacion: 'Ver título', invitacion: 'Ver invitación', sala: 'Unirme a la sala' }[tipo] ?? 'Abrir');
+
+// Pantalla de preparación del reproductor: porcentaje entero (0-100) y una frase sin jerga técnica.
+export function resumenPreparacion(datos) {
+    const progreso = Number(datos?.progreso);
+    const porcentaje = Number.isFinite(progreso) ? Math.min(100, Math.max(0, Math.round(progreso * 100))) : 0;
+    const pares = Math.max(0, Math.trunc(Number(datos?.pares) || 0));
+    const velocidad = Number(datos?.velocidad) || 0;
+    const fuentes = pares === 0 ? 'Buscando a quién descargar' : `Descargando de ${pares} ${pares === 1 ? 'persona' : 'personas'}`;
+    return { porcentaje, pares, detalle: `${fuentes} · ${textoTamano(Number(datos?.descargados) || 0)} recibidos${velocidad > 0 ? ` · ${textoTamano(velocidad)}/s` : ''}` };
+}
