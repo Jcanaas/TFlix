@@ -11,7 +11,7 @@ Probado en Linux (Arch/Debian). En macOS y Windows (WSL) los pasos son equivalen
 | Node.js y npm | 22 o superior | Compilar la interfaz y buscador de torrents |
 | Docker | cualquiera reciente | Motor de streaming aislado |
 | Git | — | Clonar el repositorio |
-| Python 3 | 3.10 o superior | Scripts de comprobación y arranque |
+| Python 3 | 3.x | Scripts de comprobación y arranque |
 | Una clave de TMDB | gratuita | Catálogo de películas — <https://www.themoviedb.org/settings/api> |
 
 ## 2. Clonar e instalar dependencias
