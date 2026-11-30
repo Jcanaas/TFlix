@@ -548,8 +548,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .bienvenida-acciones .boton { min-height: calc(var(--sp-8) + var(--sp-3)); padding-inline: var(--sp-4); font-size: var(--fs-sm); }
 
 @media (max-width: 800px) {
-  .ajustes { padding: calc(var(--sp-8) * 6) var(--sp-4) var(--sp-8); }
-  .social { padding: calc(var(--sp-8) * 6) var(--sp-4) var(--sp-8); }
+  .ajustes { padding: calc(var(--sp-8) * 4 + var(--sp-4)) var(--sp-4) var(--sp-8); }
+  .social { padding: calc(var(--sp-8) * 4 + var(--sp-4)) var(--sp-4) var(--sp-8); }
   .social-contenido { grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
   .social-amigos { position: static; }
   .social-tarjeta { grid-template-columns: calc(var(--sp-8) * 2) minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-3); }
@@ -559,7 +559,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   .perfil-pestanas { margin-left: var(--sp-4); margin-right: var(--sp-4); }
   .ajustes .ajustes-pestanas { margin-left: 0; margin-right: 0; }
   .perfil-avatar-grande { width: calc(var(--sp-8) * 3); height: calc(var(--sp-8) * 3); }
-  .detalle-pagina { padding: calc(var(--sp-8) * 6) var(--sp-4) var(--sp-8); }
+  .detalle-pagina { padding: calc(var(--sp-8) * 4 + var(--sp-4)) var(--sp-4) var(--sp-8); }
   .cabecera { flex-wrap: wrap; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--bg); }
   .catalogo-controles { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
   .catalogo-busqueda { margin-left: auto; }
@@ -572,9 +572,28 @@ ul { margin: 0; padding: 0; list-style: none; }
   .fila-flecha { display: none; }
 }
 
-/* En pantallas estrechas la cabecera fija puede ocupar hasta cuatro filas. */
+/* Móvil: la cabecera ocupa dos filas compactas (marca, búsqueda y cuenta; debajo, la navegación en una sola línea con desplazamiento). */
+@media (max-width: 800px) {
+  .cabecera { gap: var(--sp-2) var(--sp-3); }
+  .cabecera .marca { order: 1; font-size: var(--fs-lg); }
+  .cabecera .catalogo-busqueda { order: 2; flex: 1 1 0; min-width: 0; margin-left: 0; }
+  .cabecera .catalogo-busqueda input { flex: 1 1 0; width: 100%; }
+  .cabecera .avisos, .cabecera > .avisos-boton { order: 3; }
+  .cabecera .perfil, .cabecera .perfil-entrar { order: 4; }
+  .cabecera .catalogo-controles { order: 5; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--sp-4) * -1); padding: 0 var(--sp-4); }
+  .cabecera .catalogo-controles::-webkit-scrollbar { display: none; }
+  .ventana-fondo { place-items: end center; padding: 0; }
+  .ventana-acceso { width: 100%; max-height: 92vh; overflow-y: auto; padding: var(--sp-6) var(--sp-4) var(--sp-8); border-radius: var(--r) var(--r) 0 0; }
+}
 @media (max-width: 480px) {
-  .detalle-pagina, .persona-pagina, .catalogo-vista { padding-top: calc(var(--sp-8) * 8 + var(--sp-6)); }
+  .perfil-entrar { padding: var(--sp-2); }
+  .perfil-entrar-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cabecera .catalogo-busqueda > button[type="submit"] { display: none; }
+}
+
+/* En pantallas estrechas la cabecera fija ocupa dos filas. */
+@media (max-width: 480px) {
+  .detalle-pagina, .persona-pagina, .catalogo-vista { padding-top: calc(var(--sp-8) * 4 + var(--sp-4)); }
   .catalogo-filtros-peliculas .catalogo-filtro { flex: 1 1 calc(var(--sp-8) * 4); }
 }
 

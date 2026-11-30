@@ -369,7 +369,7 @@ export function BotonPerfil({ irAMiLista, irAAjustes }) {
     }, [abierto]);
 
     if (cargando) return <span className="perfil-avatar perfil-cargando" aria-hidden="true" />;
-    if (!usuario) return <button type="button" className="perfil-entrar" onClick={() => abrirAcceso('inicio')}><Icono nombre="perfil" /> Iniciar sesión</button>;
+    if (!usuario) return <button type="button" className="perfil-entrar" aria-label="Iniciar sesión" onClick={() => abrirAcceso('inicio')}><Icono nombre="perfil" /><span className="perfil-entrar-texto">Iniciar sesión</span></button>;
 
     return <div className="perfil" ref={marco}>
         <button type="button" className="perfil-boton" onClick={() => setAbierto(!abierto)} aria-haspopup="menu" aria-expanded={abierto} aria-label={`Cuenta de ${usuario.name}`}><Avatar usuario={usuario} /></button>
