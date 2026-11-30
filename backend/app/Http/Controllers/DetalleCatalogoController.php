@@ -410,7 +410,7 @@ class DetalleCatalogoController extends Controller
         return $datos;
     }
 
-    /** Clave de YouTube del mejor tráiler (en español antes que en otro idioma y oficial antes que no oficial); null si no hay uno válido. */
+    /** Clave de YouTube del mejor tráiler (resolución alta antes que baja, español antes que otro idioma y oficial antes que no oficial); null si no hay uno válido. */
     private function trailer(object $datos): ?string
     {
         $videos = $datos->videos->results ?? null;
@@ -424,7 +424,8 @@ class DetalleCatalogoController extends Controller
                 || ! is_string($video->key ?? null) || preg_match('/\A[A-Za-z0-9_-]{6,20}\z/', $video->key) !== 1) {
                 continue;
             }
-            $valor = (($video->iso_639_1 ?? null) === 'es' ? 2 : 0) + (($video->official ?? false) === true ? 1 : 0);
+            $resolucion = is_int($video->size ?? null) ? $video->size : 0;   // TMDB: 360, 480, 720 o 1080
+            $valor = ($resolucion >= 1080 ? 4 : ($resolucion >= 720 ? 3 : 0)) + (($video->iso_639_1 ?? null) === 'es' ? 2 : 0) + (($video->official ?? false) === true ? 1 : 0);
             if ($valor > $puntos) {
                 [$mejor, $puntos] = [$video->key, $valor];
             }

@@ -131,6 +131,11 @@ test('magnet selecciona el episodio único antes del archivo más grande', async
   assert.equal(ClienteFalso.ultimo.ultimoTorrent.files[1].seleccionada, true)
 })
 
+test('sin tope configurado admite más de cuatro sesiones a la vez', async t => {
+  const { motor, pedir } = await iniciar(ClienteFalso, { trackersPermitidos: ['tracker.example'] }); t.after(() => motor.cerrar())
+  for (let i = 1; i <= 6; i++) assert.equal((await crearMagnet(pedir, String(i).repeat(40))).status, 201, `sesión ${i}`)
+})
+
 test('evita dos sesiones simultáneas para el mismo infoHash', async t => {
   const { motor, pedir } = await iniciar(ClienteFalso, { trackersPermitidos: ['tracker.example'] }); t.after(() => motor.cerrar())
   ClienteFalso.addCount = 0
