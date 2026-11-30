@@ -570,6 +570,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   .fila h2, .fila-pista, .catalogo-vista, .seccion, .pie { padding-left: var(--sp-4); padding-right: var(--sp-4); }
   .fila-pista li { flex-basis: calc(var(--sp-8) * 4.2); }
   .fila-flecha { display: none; }
+  .catalogo-lista { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-8) * 4)), 1fr)); }   /* al menos dos columnas en el móvil */
 }
 
 /* Móvil: la cabecera ocupa dos filas compactas (marca, búsqueda y cuenta; debajo, la navegación en una sola línea con desplazamiento). */
