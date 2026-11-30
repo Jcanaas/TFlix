@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BsoController;
 use App\Http\Controllers\CatalogoAnimeController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\DetalleCatalogoController;
@@ -19,6 +20,10 @@ Route::get('/catalogo/filas/{clave}', FilasController::class)->name('catalogo.fi
 Route::get('/catalogo/estrenos-semana', [FilasController::class, 'estrenosSemana'])->middleware('throttle:30,1')->name('catalogo.estrenos.semana');
 Route::get('/catalogo/anime/detalle/{id}/temporadas/{numero}', [CatalogoAnimeController::class, 'temporada']);
 Route::get('/catalogo/anime/detalle/{id}', [CatalogoAnimeController::class, 'detalle']);
+Route::get('/catalogo/bso', [BsoController::class, 'buscar'])->middleware('throttle:30,1')->name('catalogo.bso');
+Route::get('/catalogo/bso/obra/{tipo}/{id}', [BsoController::class, 'obra'])->middleware('throttle:30,1')->whereIn('tipo', ['pelicula', 'serie'])->whereNumber('id')->name('catalogo.bso.obra');
+Route::get('/catalogo/bso/pista', [BsoController::class, 'pista'])->middleware('throttle:30,1')->name('catalogo.bso.pista');
+Route::get('/catalogo/bso/{id}', [BsoController::class, 'album'])->middleware('throttle:60,1')->whereNumber('id')->name('catalogo.bso.album');
 Route::get('/catalogo/fuentes', FuentesController::class)->middleware('throttle:10,1')->block(300, 30);
 Route::get('/catalogo/subtitulos', [SubtitulosController::class, 'buscar'])->middleware('throttle:20,1');
 Route::get('/catalogo/subtitulos/{id}', [SubtitulosController::class, 'descargar'])->where('id', '(?:[1-9][0-9]{0,11}|s[0-9a-f]{16})')->middleware('throttle:10,1');

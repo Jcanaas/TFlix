@@ -37,6 +37,26 @@ Bajo la ficha aparece **Fuentes**: una lista ordenada, con las de **castellano p
 
 > **Si tarda:** al principio TFlix prepara el vídeo y muestra un indicador de progreso; puede tardar más de un minuto. Si la fuente tiene pocas personas compartiendo, la aplicación te lo avisa: prueba con otra.
 
+### Bandas sonoras (BSO)
+
+La pestaña **BSO** del menú encuentra la banda sonora de una película o serie en tres pasos (o pulsa **Banda sonora** en la ficha de cualquier título, que salta directamente al paso 2):
+
+1. **Busca y elige la obra.** Escribe el título (o elige una de las ideas). Verás las películas y series con su **año**, para distinguir, por ejemplo, «Dune» (2021) de «Dune: Parte dos» (2024), y, debajo, álbumes con ese nombre **sin verificar**.
+
+   ![Resultados de la búsqueda de bandas sonoras](capturas/11-bso-resultados-escritorio.png)
+
+2. **Elige la banda sonora.** La obra muestra su compositor y sus álbumes: arriba las **verificadas** (nombran la obra, las firma su compositor y se publicaron junto al estreno) y debajo las **posibles coincidencias**, con su insignia. Las recopilaciones de canciones llevan la etiqueta «Canciones de la película».
+
+   ![Obra con sus bandas sonoras verificadas](capturas/13-bso-obra-escritorio.png)
+
+3. **Escucha las pistas.** El álbum se abre con su portada, y a un lado queda el **reproductor** (vídeo del audio, barra para saltar dentro de la pista, anterior, pausa y siguiente). En la lista, la pista que suena lleva un ecualizador animado. Al pulsar una pista suena **entera** con su audio oficial de YouTube: TFlix solo acepta un vídeo cuyo título y duración coinciden con los de la pista del álbum, así que no salen versiones ni remixes. Al terminar pasa sola a la siguiente. También hay un enlace para abrir el álbum en Apple Music.
+
+   ![Álbum de una banda sonora](capturas/12-bso-album-escritorio.png)
+
+Si una pista no tiene audio oficial en YouTube, suena solo el **fragmento de 30 s** de Apple Music y la propia pista lo indica. Si una fuente no responde, TFlix te avisa en lugar de decir que no hay resultados.
+
+> **Límites:** la primera vez que suena una pista tarda un momento en buscar su audio oficial; la verificación es automática (no una lista revisada a mano), y TFlix aún no indica en qué minuto de la película aparece cada pista.
+
 ### Controles del reproductor
 
 Pausa, saltar, volumen, pantalla completa, **velocidad (0,75×–2×)**, **subtítulos** (online o de la propia fuente), ajuste de sincronía de subtítulos y **miniaturas** al pasar el ratón por la barra. Para cerrar, usa **Volver**: se libera la descarga. TFlix recuerda el idioma, los subtítulos y la sincronía de cada serie.
@@ -76,6 +96,8 @@ En tu **perfil** puedes editar foto, banner y estado, y ver tus **listas**, **am
 Busca personas por nombre y pulsa **Seguir**. Si os seguís mutuamente sois **amigos**. La pestaña **Social** reúne las reseñas y listas de quienes sigues; también puedes **recomendar** un título a un amigo.
 
 ![Social](capturas/06-social-escritorio.png)
+
+La pestaña **Personas** de Social lista a **todas las cuentas** de TFlix, de 24 en 24. Escribe en la caja para buscar por nombre y usa **Seguir / Siguiendo** en cada una; tu propia cuenta aparece como «Tú».
 
 ### Avisos
 

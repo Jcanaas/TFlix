@@ -27,6 +27,40 @@ class PerfilesTest extends TestCase
         return ['clave' => $clave, 'titulo' => 'Origen', 'poster' => '/abc.jpg', 'fecha_estreno' => '2010-07-16'];
     }
 
+    public function test_el_directorio_exige_sesion(): void
+    {
+        $this->getJson('/comunidad/directorio')->assertUnauthorized();
+    }
+
+    public function test_el_directorio_lista_a_todos_ordenados_y_marca_a_quien_sigo(): void
+    {
+        $yo = User::factory()->create(['name' => 'Carla']);
+        $ana = User::factory()->create(['name' => 'Ana']);
+        User::factory()->create(['name' => 'Bruno']);
+        $this->actingAs($yo)->putJson("/comunidad/usuarios/{$ana->id}/seguir")->assertOk();
+
+        $respuesta = $this->actingAs($yo)->getJson('/comunidad/directorio')->assertOk()
+            ->assertJsonPath('total', 3)->assertJsonPath('pagina', 1)->assertJsonPath('paginas', 1);
+
+        $this->assertSame(['Ana', 'Bruno', 'Carla'], array_column($respuesta->json('usuarios'), 'name'));
+        $this->assertSame([true, false, false], array_column($respuesta->json('usuarios'), 'siguiendo'));
+        $this->assertSame([false, false, true], array_column($respuesta->json('usuarios'), 'es_yo'));
+        $this->assertArrayNotHasKey('email', $respuesta->json('usuarios.0'));
+    }
+
+    public function test_el_directorio_filtra_por_nombre_y_pagina(): void
+    {
+        $yo = User::factory()->create(['name' => 'Yo']);
+        User::factory()->count(25)->sequence(fn ($s) => ['name' => sprintf('Persona %02d', $s->index)])->create();
+        User::factory()->create(['name' => 'Zoe']);
+
+        $this->actingAs($yo)->getJson('/comunidad/directorio?q=zo')->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('usuarios.0.name', 'Zoe');
+        $segunda = $this->actingAs($yo)->getJson('/comunidad/directorio?pagina=2')->assertOk()
+            ->assertJsonPath('total', 27)->assertJsonPath('paginas', 2);
+        $this->assertCount(3, $segunda->json('usuarios'));
+    }
+
     public function test_editar_perfil_con_foto_gif_banner_y_estado(): void
     {
         Storage::fake('local');

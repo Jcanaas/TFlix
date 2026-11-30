@@ -2,6 +2,21 @@
 
 Todos los cambios relevantes de TFlix. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.1.0] — 2026-11-30
+
+### Añadido
+
+- **BSO:** pestaña para buscar la banda sonora de una película y escuchar todas sus pistas (fragmentos de 30 s de Apple Music), con botón «Banda sonora» en la ficha de cada título con **cada pista entera** reproducida con su audio oficial de YouTube (solo vídeos cuyo título y duración coinciden con la pista; sin versiones ni remixes) y fragmento de 30 s de Apple Music como respaldo. Se busca primero la obra (película o serie con su año) y sus bandas sonoras salen **verificadas** (nombran la obra, las firma su compositor y son del año del estreno) o como **posibles coincidencias**. Interfaz renovada: cabecera con la portada difuminada, reproductor lateral con posición, anterior y siguiente, lista de pistas con ecualizador, resultados con portadas grandes e ideas de búsqueda. Requiere `YOUTUBE_API_KEY` en el servidor.
+- **Social → Personas:** directorio de todas las cuentas con búsqueda, paginación y botón de seguir.
+
+### Cambiado
+
+- **Móvil:** cabecera compacta en dos filas, botón de entrar con icono, ventana de acceso a pie de pantalla y listas con al menos dos pósters por fila.
+
+### Corregido
+
+- Una prueba de trabajo sin terminar que rompía `npm test` en `main`.
+
 ## [1.0.0] — 2026-11-30
 
 Primera versión completa y **desplegada** en <https://tflix.es>.

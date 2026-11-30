@@ -106,7 +106,7 @@ env_poner SESSION_SECURE_COOKIE true
 env_poner SESSION_SAME_SITE lax
 env_poner TFLIX_STREAM_SECRET "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" --solo-si-vacia
 if [ -f "$claves" ]; then   # claves de servicios que manda desplegar.sh desde tu .env local (solo rellena las que estén vacías)
-  python3 "$kit/poner_env.py" .env --importar "$claves" TMDB_API_KEY OPENSUBTITLES_API_KEY OPENSUBTITLES_USERNAME OPENSUBTITLES_PASSWORD TFLIX_SUPERADMIN_EMAIL TFLIX_STREAM_TRACKER_URLS
+  python3 "$kit/poner_env.py" .env --importar "$claves" TMDB_API_KEY OPENSUBTITLES_API_KEY OPENSUBTITLES_USERNAME OPENSUBTITLES_PASSWORD TFLIX_SUPERADMIN_EMAIL TFLIX_STREAM_TRACKER_URLS YOUTUBE_API_KEY
 fi
 touch database/database.sqlite
 

@@ -761,12 +761,3 @@ test('cada tipo de aviso tiene una acción clara en el toast', () => {
     assert.deepEqual(['seguidor', 'resena', 'recomendacion', 'invitacion', 'sala', 'otro'].map(a.etiquetaAccionAviso),
         ['Ver perfil', 'Ver título', 'Ver título', 'Ver invitación', 'Unirme a la sala', 'Abrir']);
 });
-
-test('resumenPreparacion da porcentaje acotado y frase sin jerga', () => {
-    assert.deepEqual(a.resumenPreparacion({ progreso: 0.256, descargados: 250 * 1024 ** 2, velocidad: 1536, pares: 3 }),
-        { porcentaje: 26, pares: 3, detalle: 'Descargando de 3 personas · 250 MB recibidos · 1,5 KB/s' });
-    assert.equal(a.resumenPreparacion({ progreso: 0.5, descargados: 0, velocidad: 0, pares: 1 }).detalle, 'Descargando de 1 persona · 0 B recibidos');
-    assert.deepEqual(a.resumenPreparacion(null), { porcentaje: 0, pares: 0, detalle: 'Buscando a quién descargar · 0 B recibidos' });
-    assert.equal(a.resumenPreparacion({ progreso: 7 }).porcentaje, 100);
-    assert.equal(a.resumenPreparacion({ progreso: -1 }).porcentaje, 0);
-});

@@ -44,6 +44,8 @@ Los requisitos se expresan como historias de usuario con criterios de aceptació
 
 | ID | Historia | Criterios de aceptación |
 | --- | --- | --- |
+| U22 | Como **visitante** quiero encontrar la banda sonora de una película o serie y escuchar sus pistas enteras. | • La pestaña **BSO** busca primero la **obra** (película o serie, con su año) y, aparte, álbumes por texto.<br>• Al elegir una obra se muestran sus bandas sonoras **verificadas** (nombran la obra, las firma su compositor y se publicaron junto al estreno) separadas de las **posibles coincidencias**; las secuelas y las recopilaciones de canciones nunca salen como verificadas.<br>• Desde la ficha de un título, «Banda sonora» abre directamente esa obra.<br>• Al abrir un álbum se ven todas sus pistas y, al pulsar una, suena **entera** con su audio oficial de YouTube (título y duración coinciden con la pista: nunca versiones, ediciones ni remixes). Si no hay audio oficial, suena el fragmento de 30 s de Apple Music y se avisa.<br>• Si una fuente no responde, se avisa en vez de mostrar «sin resultados». |
+| U23 | Como **usuario** quiero ver a todas las personas de TFlix y seguirlas. | • En **Social → Personas** se listan todas las cuentas (24 por página), con búsqueda por nombre.<br>• Cada persona tiene botón Seguir/Siguiendo; la propia cuenta aparece como «Tú».<br>• No se expone el correo de nadie. |
 | U18 | Como **usuario** quiero listas compartidas con colaboradores. | • Invitación con aceptar/rechazar; ambos editan la lista. |
 | U19 | Como **usuario** quiero recomendar un título a un amigo. | • Solo a amigos mutuos; llega como aviso. |
 | U20 | Como **usuario** quiero instalar TFlix como aplicación. | • Manifiesto PWA y caché mínima de recursos estáticos (nunca vídeo ni API). |
@@ -54,6 +56,8 @@ Los requisitos se expresan como historias de usuario con criterios de aceptació
 - Restablecer contraseña por correo (requiere servicio de correo).
 - Guardar en la cuenta (y no en el navegador) las listas que se muestran en el inicio.
 - Idiomas de interfaz distintos del español.
+- Indicar **en qué minuto de la película suena cada pista**: no existe una fuente pública fiable de ese dato. Se podría hacer con aportaciones de los usuarios (requiere una tabla nueva).
+- Alojar o descargar audios completos: no se puede sin licencia; las pistas enteras las reproduce el propio reproductor de YouTube.
 
 ## Requisitos no funcionales
 

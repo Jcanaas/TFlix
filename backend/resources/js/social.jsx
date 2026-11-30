@@ -3,6 +3,60 @@ import { Icono } from './iconos.jsx';
 import { Avatar, Estrellas, TextoResena, navegar, useCuenta } from './comunidad.jsx';
 import { FILTROS_ACTIVIDAD, agruparActividad, filtrarActividad, rutaDeClave, tiempoRelativo, urlPosterPequeno } from './almacen.js';
 
+// Directorio de todas las cuentas de TFlix: búsqueda por nombre, paginación y botón de seguir.
+function Directorio() {
+    const { usuario, solicitar } = useCuenta();
+    const [texto, setTexto] = useState('');
+    const [pagina, setPagina] = useState(1);
+    const [datos, setDatos] = useState(null);   // { usuarios, total, paginas }
+    const [error, setError] = useState('');
+    const [ocupado, setOcupado] = useState(null);
+
+    useEffect(() => { setPagina(1); }, [texto]);
+    useEffect(() => {
+        let vigente = true;
+        setError('');
+        const temporizador = setTimeout(() => {
+            solicitar(`/directorio?pagina=${pagina}${texto.trim() ? `&q=${encodeURIComponent(texto.trim())}` : ''}`)
+                .then((respuesta) => { if (vigente) setDatos(respuesta); })
+                .catch((fallo) => { if (vigente) setError(fallo.message); });
+        }, texto ? 300 : 0);
+        return () => { vigente = false; clearTimeout(temporizador); };
+    }, [texto, pagina, usuario?.id]);
+
+    async function alternarSeguir(persona) {
+        setOcupado(persona.id);
+        try {
+            await solicitar(`/usuarios/${persona.id}/seguir`, persona.siguiendo ? 'DELETE' : 'PUT');
+            setDatos((actual) => ({ ...actual, usuarios: actual.usuarios.map((u) => (u.id === persona.id ? { ...u, siguiendo: !u.siguiendo } : u)) }));
+        } catch (fallo) { setError(fallo.message); } finally { setOcupado(null); }
+    }
+
+    return <section className="directorio" aria-label="Todas las personas de TFlix">
+        <form className="directorio-buscar" role="search" onSubmit={(evento) => evento.preventDefault()}>
+            <label htmlFor="directorio-consulta" className="solo-lectores">Buscar personas por nombre</label>
+            <Icono nombre="buscar" />
+            <input id="directorio-consulta" type="search" placeholder="Buscar personas por nombre" value={texto} maxLength={60} onChange={(evento) => setTexto(evento.target.value)} />
+        </form>
+        <p role="status" className="social-subtitulo">{datos ? (datos.total === 0 ? 'No hay nadie con ese nombre.' : `${datos.total} ${datos.total === 1 ? 'persona' : 'personas'} en TFlix.`) : 'Cargando personas…'}</p>
+        {error && <p className="catalogo-error" role="alert">{error}</p>}
+        {datos && datos.usuarios.length > 0 && <ul className="directorio-lista">{datos.usuarios.map((persona) => <li key={persona.id}>
+            <button type="button" className="directorio-persona" onClick={() => navegar(`/perfil/${persona.id}`)} aria-label={`Perfil de ${persona.name}`}>
+                <Avatar usuario={persona} />
+                <span><strong>{persona.name}</strong>{persona.estado && <small>{persona.estado}</small>}</span>
+            </button>
+            {persona.es_yo
+                ? <span className="directorio-yo">Tú</span>
+                : <button type="button" className={`boton ${persona.siguiendo ? 'boton-secundario' : 'boton-principal'}`} aria-pressed={persona.siguiendo} disabled={ocupado === persona.id} onClick={() => alternarSeguir(persona)}>{persona.siguiendo ? 'Siguiendo' : 'Seguir'}</button>}
+        </li>)}</ul>}
+        {datos && datos.paginas > 1 && <nav className="directorio-paginas" aria-label="Páginas">
+            <button type="button" className="boton boton-secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+            <span>Página {datos.pagina} de {datos.paginas}</span>
+            <button type="button" className="boton boton-secundario" disabled={pagina >= datos.paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+        </nav>}
+    </section>;
+}
+
 // Pestaña «Social»: lo que han hecho tus amigos (reseñas y títulos que guardan en sus listas), agrupado por días, y la lista de tus amigos.
 // Amigos = personas que te siguen y a las que sigues.
 export default function Social({ abrir }) {
@@ -11,6 +65,7 @@ export default function Social({ abrir }) {
     const [error, setError] = useState('');
     const [filtro, setFiltro] = useState('todo');
     const [intento, setIntento] = useState(0);
+    const [vista, setVista] = useState('actividad');   // actividad | personas
 
     useEffect(() => {
         if (!usuario) { setDatos(null); return undefined; }
@@ -46,17 +101,22 @@ export default function Social({ abrir }) {
         <header className="social-cabecera">
             <div>
                 <h2>Social</h2>
-                <p className="social-subtitulo">Lo último de tus amigos en TFlix.</p>
+                <p className="social-subtitulo">{vista === 'personas' ? 'Todas las personas que usan TFlix.' : 'Lo último de tus amigos en TFlix.'}</p>
             </div>
-            <div className="catalogo-controles catalogo-tipos" role="group" aria-label="Tipo de actividad">
-                {FILTROS_ACTIVIDAD.map(([clave, nombre]) => <button key={clave} type="button" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{nombre}</button>)}
+            <div className="catalogo-controles catalogo-tipos" role="group" aria-label="Sección de Social">
+                <button type="button" aria-pressed={vista === 'actividad'} onClick={() => setVista('actividad')}>Actividad</button>
+                <button type="button" aria-pressed={vista === 'personas'} onClick={() => setVista('personas')}>Personas</button>
             </div>
         </header>
+        {vista === 'personas' && <Directorio />}
+        {vista === 'actividad' && <div className="catalogo-controles catalogo-tipos" role="group" aria-label="Tipo de actividad">
+            {FILTROS_ACTIVIDAD.map(([clave, nombre]) => <button key={clave} type="button" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{nombre}</button>)}
+        </div>}
 
-        {error && <div className="social-vacio" role="alert"><p className="catalogo-error">{error}</p><button type="button" className="boton boton-secundario" onClick={() => setIntento(intento + 1)}>Volver a intentar</button></div>}
-        {!error && !datos && <div className="esqueleto social-esqueleto" aria-hidden="true"><p role="status" className="solo-lectores">Cargando la actividad…</p></div>}
+        {vista === 'actividad' && error && <div className="social-vacio" role="alert"><p className="catalogo-error">{error}</p><button type="button" className="boton boton-secundario" onClick={() => setIntento(intento + 1)}>Volver a intentar</button></div>}
+        {vista === 'actividad' && !error && !datos && <div className="esqueleto social-esqueleto" aria-hidden="true"><p role="status" className="solo-lectores">Cargando la actividad…</p></div>}
 
-        {datos && <div className="social-contenido">
+        {vista === 'actividad' && datos && <div className="social-contenido">
             <div className="social-feed">
                 {sinAmigos && <div className="social-vacio">
                     <Icono nombre="personas" />

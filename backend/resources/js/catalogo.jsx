@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icono } from './iconos.jsx';
 import VerConAmigos from './sala.jsx';
+import Bso from './bso.jsx';
 import Social from './social.jsx';
 import Ajustes from './ajustes.jsx';
 import { AnadirALista, BotonNotificaciones, BotonPerfil, RecomendarAmigo, Estrellas, Resenas, VentanaMedia, navegar, useCuenta } from './comunidad.jsx';
@@ -884,7 +885,7 @@ function Fuentes({ datos, temporada, episodio, anime, automatica, ver = 0, alRep
 const urlPosterGuardable = (poster) => (typeof poster === 'string' && /^\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(poster) ? poster : null);
 const urlTmdb = (ruta, tamano) => (typeof ruta === 'string' && /^\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(ruta) ? `https://image.tmdb.org/t/p/${tamano}${ruta}` : null);
 
-function Detalle({ seleccion, volver, verInicial, abrir }) {
+function Detalle({ seleccion, volver, verInicial, abrir, abrirBso }) {
     const salaDestino = useRef(null);   // hueco a la derecha del vídeo donde se pinta la sala
     const [enSala, setEnSala] = useState(false);
     const { cargando: cuentaCargando, solicitar, esVisto, alternarVisto } = useCuenta();
@@ -1041,6 +1042,7 @@ function Detalle({ seleccion, volver, verInicial, abrir }) {
                             <AnadirALista item={item} />
                             <RecomendarAmigo item={item} />
                             <VerConAmigos item={item} destino={salaDestino} alCambiar={setEnSala} />
+                            <button type="button" className="boton boton-secundario" onClick={() => abrirBso(item)}><Icono nombre="musica" /> Banda sonora</button>
                         </div>
                     </div>
                 </div>
@@ -1111,7 +1113,7 @@ function rutaASeleccion(ruta) {
     return ruta.startsWith('/anime/') ? { catalogo: 'anime', tipo: m[1], id: m[2] } : { catalogo: 'tmdb', tipo: m[1], id: m[2] };
 }
 
-const vistas = [['inicio', 'Inicio'], ['populares', 'Películas'], ['tendencias', 'Tendencias'], ['anime', 'Anime'], ['milista', 'Mi lista'], ['social', 'Social']];
+const vistas = [['inicio', 'Inicio'], ['populares', 'Películas'], ['tendencias', 'Tendencias'], ['anime', 'Anime'], ['milista', 'Mi lista'], ['bso', 'BSO'], ['social', 'Social']];
 const textoTipo = (item, vista) => (vista === 'anime' || item.catalogo === 'anime' ? 'Anime' : item.tipo === 'serie' ? 'Serie' : 'Película');
 
 // Pide una lista al catálogo y valida su forma; devuelve {resultados, total_paginas, ...} o lanza un error con mensaje comprensible.
@@ -1458,6 +1460,13 @@ export default function Catalogo() {
         setSeleccion(rutaASeleccion(ruta));
     }
 
+    const [entradaBso, setEntradaBso] = useState({});   // obra (o título) con la que se abre la pestaña BSO desde una ficha
+    function irABso(item) {
+        window.history.pushState({}, '', '/');
+        setSeleccion(null); setEntradaBso(item.catalogo !== 'anime' && /^\d+$/.test(String(item.id)) ? { obra: { tipo: item.tipo, id: item.id } } : { consulta: item.titulo }); setVista('bso');
+        window.scrollTo({ top: 0 });
+    }
+
     function cambiarVista(nuevaVista) {
         if (nuevaVista === 'populares') {
             irAPeliculas(filtrosPeliculas, 1);
@@ -1469,6 +1478,7 @@ export default function Catalogo() {
         setTipo('todos');
         setSugerencias([]);
         if (nuevaVista === 'anime' || nuevaVista === 'inicio') { setConsulta(''); setTexto(''); }
+        if (nuevaVista === 'bso') setEntradaBso({});
         setVista(nuevaVista);
         window.scrollTo({ top: 0 });
     }
@@ -1546,9 +1556,10 @@ export default function Catalogo() {
 
         {seleccion?.perfil ? <Perfil id={seleccion.perfil} abrir={abrir} Tarjeta={Tarjeta} />
         : seleccion?.persona ? <Persona id={seleccion.persona} abrir={abrir} Tarjeta={Tarjeta} ir={{ volver }} />
-        : seleccion ? <Detalle key={`${seleccion.catalogo}-${seleccion.tipo}-${seleccion.id}`} seleccion={seleccion} volver={volver} verInicial={verInicial} abrir={abrir} />
+        : seleccion ? <Detalle key={`${seleccion.catalogo}-${seleccion.tipo}-${seleccion.id}`} seleccion={seleccion} volver={volver} verInicial={verInicial} abrir={abrir} abrirBso={irABso} />
         : vista === 'inicio' ? <Inicio abrir={abrir} />
         : vista === 'social' ? <Social abrir={abrir} />
+        : vista === 'bso' ? <Bso key={JSON.stringify(entradaBso)} consultaInicial={entradaBso.consulta ?? ''} obraInicial={entradaBso.obra ?? null} />
         : vista === 'ajustes' ? <Ajustes volver={() => cambiarVista('inicio')} /> : <div className="catalogo-vista">
             <div className="catalogo-vista-cabecera">
                 <h2>{titulo}</h2>

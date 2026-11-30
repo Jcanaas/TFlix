@@ -32,6 +32,7 @@ Route::prefix('comunidad')->group(function () {
     Route::get('titulos/{clave}/resumen', [TitulosComunidadController::class, 'resumenTitulo'])->middleware('throttle:120,1')->where('clave', '[A-Za-z0-9_-]{1,100}');
 
     Route::middleware('auth')->group(function () {
+        Route::get('directorio', [PerfilesController::class, 'directorio'])->middleware('throttle:60,1');
         Route::get('porque-viste', [FilasController::class, 'porqueViste'])->middleware('throttle:30,1');
         Route::get('ajustes/almacenamiento', [AlmacenamientoController::class, 'mostrar'])->middleware('throttle:30,1');
         Route::post('ajustes/almacenamiento/limpiar', [AlmacenamientoController::class, 'limpiar'])->middleware('throttle:6,1');

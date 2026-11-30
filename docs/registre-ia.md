@@ -32,6 +32,12 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | 18 | Mejorar la resolución de los tráilers |
 | 19 | Quitar el límite de vídeos simultáneos |
 | 20 | Generar la documentación y el registro de IA de la entrega |
+| 21 | Hacer la aplicación usable en el móvil |
+| 22 | Pantalla con todos los usuarios de la app |
+| 23 | Nueva función BSO: buscar bandas sonoras y escuchar sus pistas |
+| 24 | Pistas enteras de la BSO con su audio oficial de YouTube |
+| 25 | Mejorar la interfaz de la BSO |
+| 26 | Rehacer la BSO buscando primero la obra y verificando cada banda sonora |
 
 ---
 
@@ -255,3 +261,68 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Resultat | Se generaron el `README`, los documentos `docs/01`–`06`, este registro y el `CHANGELOG` a partir de las conversaciones y del repositorio, con capturas reales de la aplicación. Los datos que no constan en ellas (compañero/a de pareja, fechas de entrega) se dejan marcados para completar a mano. |
 | Commit / PR | Esta misma entrega |
 
+### 21. Hacer la aplicación usable en el móvil
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Hacer la aplicación usable en el móvil |
+| Prompt | «Vale la aplicacion la pantalla iniciar y el header sobre todo no son nada responive ene l movil es de infarto de lo malo que es hay que correjirlo» |
+| Resultat | Capturó la versión móvil, comprobó que la cabecera ocupaba cuatro filas y la ventana de acceso quedaba estrecha, y los rehízo (cabecera de dos filas, icono de entrar, ventana a pie de pantalla). **Funcionó** tras un segundo ajuste del orden de los elementos; después hubo que corregir también las listas, que mostraban un solo póster gigante por fila. Se detectó además una prueba sin terminar colada en `main` y se retiró. |
+| Commit / PR | [PR #6](https://github.com/Jcanaas/TFlix/pull/6) · [`24a61b4`](https://github.com/Jcanaas/TFlix/commit/24a61b4) · [`2404d8d`](https://github.com/Jcanaas/TFlix/commit/2404d8d) |
+
+### 22. Pantalla con todos los usuarios de la app
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Pantalla con todos los usuarios de la app |
+| Prompt | «Quiero una pantalla en social con todos los suuarios de la app» |
+| Resultat | Se añadió la pestaña **Personas** en Social (directorio paginado con búsqueda y botón de seguir) y el endpoint `GET /comunidad/directorio`, con tests (sesión obligatoria, orden, filtro, paginación y que no se expone el correo). **Funcionó** a la primera. |
+| Commit / PR | [`362798d`](https://github.com/Jcanaas/TFlix/commit/362798d) |
+
+### 23. Nueva función BSO: buscar bandas sonoras y escuchar sus pistas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Nueva función BSO: buscar bandas sonoras y escuchar sus pistas |
+| Prompt | «Quiero una nueva funcion BSO, donde puedo buscar las bandas sonoras de las peliculas y escuchar todas las pistas de la peli, ya si consigues decir en que minuto sale la pista te coronas crack recuerda seguir los criterios de la entrega» |
+| Resultat | Se eligió la API pública de búsqueda de iTunes (sin clave) y se implementó la búsqueda de álbumes, la lista de pistas y un reproductor con los fragmentos de 30 s, con tests y capturas. **Parcial:** las pistas se escuchan, pero solo 30 s cada una, y **no se puede indicar el minuto en que suena cada pista** porque no existe una fuente pública fiable de ese dato (se propuso hacerlo con aportaciones de los usuarios, que requiere una tabla nueva). |
+| Commit / PR | [`ff4952c`](https://github.com/Jcanaas/TFlix/commit/ff4952c) |
+
+### 24. Pistas enteras de la BSO con su audio oficial de YouTube
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Que la BSO no se limite a fragmentos de 30 s |
+| Prompt | «Ostia pero solo puedo escuchar cachos no la cancion entera :c»; «Pues venga en yt ya esta la api en en env, quiero que la copies al server tu»; «Esto no esta ni de coña bien las canciones no son las de la banda sonora pueden ser verisones o ediciones y quiero que sea la opcion por defecto» |
+| Resultat | Primero se probó un reproductor incrustado de Apple Music y luego un vídeo cualquiera de YouTube; **ninguno servía**: no eran las pistas del álbum (podían ser versiones o ediciones). La solución fue buscar el audio de **cada pista** y aceptar solo un vídeo incrustable cuyo título nombra la pista y cuya duración coincide con la del álbum (±3 s), sin remixes ni versiones; ahora es la opción por defecto y el fragmento de 30 s queda de respaldo. La clave viaja al servidor con el kit de despliegue y nunca llega al navegador. Con «Dune: Part Two» salen los audios oficiales de WaterTower Music. **Límite:** la reproducción real de YouTube no pudo comprobarse en el navegador sin pantalla de las pruebas, solo la búsqueda, la elección y la carga del reproductor. |
+| Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |
+
+### 25. Mejorar la interfaz de la BSO
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Que la BSO tenga un aspecto y un manejo a la altura del resto de la aplicación |
+| Prompt | «Ahora queda mejorar la interfaz de la BSO y ya lo tenemos» |
+| Resultat | Se rediseñó la pantalla con capturas a 1440 y 390 px: cabecera del álbum con la portada difuminada, reproductor lateral con posición, anterior/siguiente y estado («Audio oficial completo» o «Solo fragmento»), lista de pistas con número, ecualizador animado y duración, resultados con portadas grandes, esqueletos de carga e ideas de búsqueda. **Funcionó**; la reproducción real de YouTube no pudo comprobarse en el navegador sin pantalla de las pruebas. |
+| Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |
+
+### 26. Rehacer la BSO buscando primero la obra y verificando cada banda sonora
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-11-30 · Jcanaas |
+| Eina | Claude Code (a partir de un informe de Jarvis sobre su modo música) |
+| Objectiu | Que la BSO identifique la obra correcta y su banda sonora oficial, en vez de mostrar álbumes sueltos |
+| Prompt | «No me gusta mucho la solucion mira esto:» (con el informe de Jarvis pegado: buscar por obra, no por canción; separar fuentes de metadatos y de escucha; marcar «posible coincidencia»; no mezclar lanzamientos) |
+| Resultat | Se adoptó el recorrido buscar obra → elegir la obra → ver sus bandas sonoras → abrir un álbum. La obra sale de TMDB (con año y compositores) y un álbum se marca **verificado** solo si nombra la obra, lo firma uno de sus compositores y se publicó junto al estreno; si no, «posible coincidencia». Con «Dune» se separan la película de 2021 y su secuela. Si una fuente falla se avisa. **Decisión:** no se creó catálogo propio en base de datos (haría falta cambiar el esquema); queda como mejora. La búsqueda por compositor o pista solo funciona por texto, sin verificar. |
+| Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |
