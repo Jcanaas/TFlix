@@ -55,7 +55,7 @@ Pulsa el botón **Entrar** (arriba a la derecha) → **Crea una cuenta**, o inic
 
 ### Menú de cuenta
 
-Pulsa tu inicial (arriba a la derecha): **Mi perfil**, **Ajustes** y **Cerrar sesión**.
+Pulsa tu inicial (arriba a la derecha): **Mi perfil**, **Mi lista**, **Ajustes** y **Cerrar sesión**.
 
 ![Menú de cuenta](capturas/08-menu-cuenta-escritorio.png)
 
