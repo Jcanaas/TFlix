@@ -33,4 +33,10 @@
   --r: 8px;
   --r-lg: 16px;
   --r-full: 999px;
+  --margen: clamp(16px, 4vw, 64px);
+  --dur-rapida: 150ms;
+  --dur: 250ms;
+  --dur-lenta: 600ms;
+  --dur-portada: 24s;
+  --ease-sale: cubic-bezier(.2, .8, .2, 1);
 }
