@@ -617,6 +617,41 @@ ul { margin: 0; padding: 0; list-style: none; }
 .directorio-paginas .boton { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
 .directorio-paginas .boton:disabled { opacity: .5; cursor: default; }
 
+/* BSO · bandas sonoras */
+.bso { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); min-height: 100vh; align-content: start; padding: calc(var(--sp-8) * 4) calc(var(--sp-8) * 1.5) calc(var(--sp-8) * 2); }
+.bso-cabecera { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--sp-4); }
+.bso-cabecera h2 { font-size: var(--fs-xl); }
+.bso-cabecera .directorio-buscar { flex: 1 1 calc(var(--sp-8) * 10); box-sizing: border-box; min-width: 0; max-width: 100%; }
+.bso-cabecera .directorio-buscar input { width: 0; }
+.bso-cabecera .directorio-buscar .boton { flex: none; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
+.bso-albumes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-8) * 4.5)), 1fr)); gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.bso-album { display: grid; gap: var(--sp-3); width: 100%; padding: var(--sp-3); border: solid thin var(--line); border-radius: var(--r); background: var(--surface-1); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .2s, transform .2s; }
+.bso-album:hover, .bso-album:focus-visible { background: var(--surface-3); transform: translateY(calc(var(--sp-1) * -1)); }
+.bso-album img, .bso-sin-portada { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--r-sm); object-fit: cover; background: var(--surface-3); }
+.bso-sin-portada { display: grid; place-items: center; color: var(--text-3); }
+.bso-sin-portada .icono { width: var(--sp-8); height: var(--sp-8); }
+.bso-album > span:last-child { display: grid; gap: var(--sp-1); min-width: 0; }
+.bso-album small { color: var(--text-3); font-size: var(--fs-xs); }
+.bso-detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
+.bso-volver { justify-self: start; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
+.bso-ficha { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--sp-6); }
+.bso-ficha img, .bso-ficha > .bso-sin-portada { width: calc(var(--sp-8) * 6); flex: none; }
+.bso-ficha > div { display: grid; flex: 1 1 calc(var(--sp-8) * 8); gap: var(--sp-3); justify-items: start; min-width: 0; }
+.bso-ficha h3 { font-size: var(--fs-xl); overflow-wrap: anywhere; }
+.bso-pistas { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.bso-pista { position: relative; display: flex; align-items: center; gap: var(--sp-4); width: 100%; overflow: hidden; padding: var(--sp-3) var(--sp-4); border: 0; border-radius: var(--r-sm); background: var(--surface-1); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bso-pista:hover:not(:disabled) { background: var(--surface-3); }
+.bso-pista:disabled { color: var(--text-3); cursor: default; }
+.bso-actual .bso-pista { background: var(--surface-3); }
+.bso-actual .bso-nombre strong { color: var(--accent); }
+.bso-numero { display: grid; place-items: center; flex: none; width: var(--sp-8); height: var(--sp-8); border-radius: var(--r-full); background: var(--bg); color: var(--accent); }
+.bso-numero .icono { width: var(--sp-4); height: var(--sp-4); }
+.bso-nombre { display: grid; gap: var(--sp-1); min-width: 0; }
+.bso-nombre small { color: var(--text-3); font-size: var(--fs-xs); }
+.bso-progreso { position: absolute; right: 0; bottom: 0; left: 0; height: var(--sp-1); background: linear-gradient(to right, var(--accent) calc(var(--avance) * 1%), transparent 0); }
+.bso-creditos { margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
+@media (max-width: 800px) { .bso { padding: calc(var(--sp-8) * 4 + var(--sp-4)) var(--sp-4) var(--sp-8); } .bso-ficha img, .bso-ficha > .bso-sin-portada { width: calc(var(--sp-8) * 4); } }
+
 /* Moderación y roles */
 .etiqueta-spoiler { display: inline-block; margin-right: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-full); background: var(--warn); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; }
 .resena-spoiler { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border: dashed thin var(--line); border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); }
