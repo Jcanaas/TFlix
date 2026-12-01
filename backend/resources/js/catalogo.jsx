@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icono } from './iconos.jsx';
 import VerConAmigos from './sala.jsx';
 import Bso from './bso.jsx';
@@ -1145,14 +1146,18 @@ async function pedirDestacada(senal) {
     } catch { return null; }
 }
 
-// Tráiler de una película para la tarjeta: se pide a la ficha la primera vez y queda guardado en memoria.
-const trailersTarjeta = new Map();
-async function trailerDeTarjeta(id) {
-    if (trailersTarjeta.has(id)) return trailersTarjeta.get(id);
-    const datos = await fetch(`/catalogo/detalle/pelicula/${id}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const clave = typeof datos?.trailer === 'string' ? datos.trailer : null;
-    trailersTarjeta.set(id, clave);
-    return clave;
+// Ficha breve de una película para el avance de la tarjeta: se pide a la ficha completa una vez y queda en memoria.
+const fichasTarjeta = new Map();
+async function fichaDeTarjeta(id) {
+    if (fichasTarjeta.has(id)) return fichasTarjeta.get(id);
+    const d = await fetch(`/catalogo/detalle/pelicula/${id}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const ficha = d && typeof d === 'object' ? {
+        fondo: urlFondo(d.fondo), trailer: typeof d.trailer === 'string' ? d.trailer : null, sinopsis: typeof d.sinopsis === 'string' ? d.sinopsis : '',
+        duracion: d.duracion, valoracion: d.valoracion, clasificacion: d.clasificacion, generos: Array.isArray(d.generos) ? d.generos.slice(0, 3) : [],
+        anio: typeof d.fecha_estreno === 'string' ? d.fecha_estreno.slice(0, 4) : '',
+    } : null;
+    fichasTarjeta.set(id, ficha);
+    return ficha;
 }
 
 function Tarjeta({ item, vista, abrir }) {
@@ -1160,28 +1165,72 @@ function Tarjeta({ item, vista, abrir }) {
     const poster = urlPoster(item.poster);
     const visto = esVisto(claveItem(item));
     const meta = item.etiqueta || `${textoTipo(item, vista)}${item.fecha_estreno ? ` · ${item.fecha_estreno.slice(0, 4)}` : ''}`;
-    // Solo películas: a los 7 s de hover se pide el tráiler y a los 10 s sustituye a la parte de arriba (silenciado).
+    // Solo películas. Los primeros 7 s de hover se queda como siempre; después se abre un avance más grande y horizontal con la ficha,
+    // y a los 3 s de abrirse la imagen se sustituye por el tráiler silenciado.
     const pelicula = item.tipo === 'pelicula' && item.catalogo !== 'anime';
+    const boton = useRef(null);
+    const cierre = useRef(null);
     const [sobre, setSobre] = useState(false);
-    const [tiempoCumplido, setTiempoCumplido] = useState(false);
-    const [clave, setClave] = useState(null);
+    const [abierta, setAbierta] = useState(false);
+    const [conTrailer, setConTrailer] = useState(false);
+    const [ficha, setFicha] = useState(null);
+    const [sitio, setSitio] = useState(null);
     useEffect(() => {
         if (!sobre || !pelicula || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
         let vigente = true;
-        const pedir = setTimeout(() => { trailerDeTarjeta(item.id).then((c) => { if (vigente && c) setClave(c); }); }, 7000);
-        const mostrar = setTimeout(() => { if (vigente) setTiempoCumplido(true); }, 10000);
-        return () => { vigente = false; clearTimeout(pedir); clearTimeout(mostrar); setTiempoCumplido(false); };
+        const pedir = setTimeout(() => { fichaDeTarjeta(item.id).then((f) => { if (vigente && f) setFicha(f); }); }, 5000);
+        const abrirAvance = setTimeout(() => {
+            if (!vigente || !boton.current) return;
+            const r = boton.current.getBoundingClientRect();
+            const ancho = Math.min(Math.max(r.width * 1.9, 340), 440);
+            const alto = ancho * 9 / 16 + 230;
+            setSitio({ ancho, left: Math.min(Math.max(r.left + r.width / 2 - ancho / 2, 16), window.innerWidth - ancho - 16), top: Math.min(Math.max(r.top, 16), Math.max(16, window.innerHeight - alto - 16)) });
+            setAbierta(true);
+        }, 7000);
+        const poner = setTimeout(() => { if (vigente) setConTrailer(true); }, 10000);
+        return () => { vigente = false; clearTimeout(pedir); clearTimeout(abrirAvance); clearTimeout(poner); setAbierta(false); setConTrailer(false); };
     }, [sobre, pelicula, item.id]);
-    const entrar = () => setSobre(true);
-    const salir = () => setSobre(false);
-    return <button type="button" className={`tarjeta${item.actual ? ' tarjeta-actual' : ''}`} onMouseEnter={entrar} onMouseLeave={salir} onFocus={entrar} onBlur={salir} aria-label={`Ver detalle de ${item.titulo}${item.etiqueta ? `, ${item.etiqueta}` : ''}${visto ? ' (vista)' : ''}`} aria-current={item.actual ? 'true' : undefined} onClick={() => abrir(item)}>
+    useEffect(() => {   // el avance se cierra al desplazar la página o cambiar su tamaño, porque iría descolocado
+        if (!abierta) return undefined;
+        const cerrar = () => setSobre(false);
+        window.addEventListener('scroll', cerrar, { passive: true });
+        window.addEventListener('resize', cerrar);
+        return () => { window.removeEventListener('scroll', cerrar); window.removeEventListener('resize', cerrar); };
+    }, [abierta]);
+    const entrar = () => { clearTimeout(cierre.current); setSobre(true); };
+    const salir = () => { clearTimeout(cierre.current); cierre.current = setTimeout(() => setSobre(false), 150); };
+    useEffect(() => () => clearTimeout(cierre.current), []);
+    return <>
+    <button type="button" className={`tarjeta${item.actual ? ' tarjeta-actual' : ''}`} ref={boton} onMouseEnter={entrar} onMouseLeave={salir} onFocus={entrar} onBlur={salir} aria-label={`Ver detalle de ${item.titulo}${item.etiqueta ? `, ${item.etiqueta}` : ''}${visto ? ' (vista)' : ''}`} aria-current={item.actual ? 'true' : undefined} onClick={() => abrir(item)}>
         {visto && <span className="tarjeta-visto" aria-hidden="true"><Icono nombre="check" /></span>}
         {item.etiqueta && <span className="tarjeta-etiqueta" aria-hidden="true">{item.etiqueta}</span>}
-        {tiempoCumplido && clave && <span className="tarjeta-trailer" aria-hidden="true"><iframe title={`Tráiler de ${item.titulo}`} src={urlTrailer(clave, window.location.origin)} allow="autoplay; encrypted-media" tabIndex={-1} /></span>}
         {poster ? <img src={poster} alt="" loading="lazy" /> : <span className="tarjeta-vacia" aria-hidden="true">{item.titulo}</span>}
         <span className="tarjeta-pie"><span className="tarjeta-titulo">{item.titulo}</span><span className="tarjeta-meta">{meta}</span></span>
         {item.progreso > 0 && <span className="tarjeta-progreso" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(item.progreso * 100))}%` }} /></span>}
-    </button>;
+    </button>
+    {abierta && ficha && sitio && createPortal(<div className="tarjeta-flotante" style={{ left: sitio.left, top: sitio.top, width: sitio.ancho }} role="group" aria-label={`Avance de ${item.titulo}`}
+        onMouseEnter={entrar} onMouseLeave={salir} onFocus={entrar} onBlur={salir}>
+        <div className="tarjeta-flotante-medio">
+            {(ficha.fondo || urlPoster(item.poster)) && <img src={ficha.fondo || urlPoster(item.poster)} alt="" />}
+            {conTrailer && ficha.trailer && <iframe title={`Tráiler de ${item.titulo}`} src={urlTrailer(ficha.trailer, window.location.origin)} allow="autoplay; encrypted-media" tabIndex={-1} />}
+        </div>
+        <div className="tarjeta-flotante-cuerpo">
+            <h3>{item.titulo}</h3>
+            <div className="tarjeta-flotante-acciones">
+                <button type="button" className="boton boton-principal" onClick={() => { setSobre(false); abrir(item); }}><Icono nombre="reproducir" /> Ver ahora</button>
+                <BotonLista item={item} />
+            </div>
+            <p className="tarjeta-flotante-meta">
+                {ficha.clasificacion && <span className="tarjeta-flotante-edad">{ficha.clasificacion}</span>}
+                {ficha.anio && <span>{ficha.anio}</span>}
+                {textoDuracion(ficha.duracion) && <span>{textoDuracion(ficha.duracion)}</span>}
+                {Number.isFinite(ficha.valoracion) && ficha.valoracion > 0 && <span>★ {ficha.valoracion.toFixed(1)}</span>}
+            </p>
+            {ficha.generos.length > 0 && <p className="tarjeta-flotante-generos">{ficha.generos.join(' · ')}</p>}
+            {ficha.sinopsis && <p className="tarjeta-flotante-sinopsis">{ficha.sinopsis}</p>}
+        </div>
+    </div>, document.body)}
+    </>;
 }
 
 // «alQuitar» (opcional) pone una cruz en la esquina de cada tarjeta: la tarjeta se desvanece, la fila se cierra sobre el hueco y después se llama a alQuitar(item).
