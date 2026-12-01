@@ -1146,6 +1146,45 @@ async function pedirDestacada(senal) {
     } catch { return null; }
 }
 
+// Carga la IFrame Player API de YouTube una sola vez (no necesita clave).
+let apiYoutubeCargada = null;
+function cargarApiYoutube() {
+    if (window.YT?.Player) return Promise.resolve(window.YT);
+    apiYoutubeCargada ??= new Promise((resolver, rechazar) => {
+        const previa = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { previa?.(); resolver(window.YT); };
+        const guion = document.createElement('script');
+        guion.src = 'https://www.youtube.com/iframe_api';
+        guion.onerror = () => { apiYoutubeCargada = null; rechazar(new Error('No se pudo cargar YouTube.')); };
+        document.head.append(guion);
+    });
+    return apiYoutubeCargada;
+}
+
+// Tráiler silenciado del avance: se muestra solo cuando YouTube confirma que está sonando (estado 1);
+// mientras arranca o si se pausa, se ve la imagen de la película.
+function TraillerSilencioso({ clave, titulo }) {
+    const contenedor = useRef(null);
+    const [sonando, setSonando] = useState(false);
+    useEffect(() => {
+        let vigente = true;
+        let reproductor = null;
+        cargarApiYoutube().then((YT) => {
+            if (!vigente || !contenedor.current) return;
+            reproductor = new YT.Player(contenedor.current, {
+                videoId: clave, width: '100%', height: '100%',
+                playerVars: { autoplay: 1, mute: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1 },
+                events: {
+                    onReady: (evento) => { evento.target.mute(); evento.target.playVideo(); },
+                    onStateChange: (evento) => { if (vigente) setSonando(evento.data === 1); },
+                },
+            });
+        }).catch(() => {});
+        return () => { vigente = false; try { reproductor?.destroy(); } catch { /* ya retirado */ } };
+    }, [clave]);
+    return <div className={`tarjeta-flotante-trailer${sonando ? ' sonando' : ''}`} aria-label={`Tráiler de ${titulo}`}><div ref={contenedor} /></div>;
+}
+
 // Ficha breve de una película para el avance de la tarjeta: se pide a la ficha completa una vez y queda en memoria.
 const fichasTarjeta = new Map();
 async function fichaDeTarjeta(id) {
@@ -1211,7 +1250,7 @@ function Tarjeta({ item, vista, abrir }) {
         onMouseEnter={entrar} onMouseLeave={salir} onFocus={entrar} onBlur={salir}>
         <div className="tarjeta-flotante-medio">
             {(ficha.fondo || urlPoster(item.poster)) && <img src={ficha.fondo || urlPoster(item.poster)} alt="" />}
-            {conTrailer && ficha.trailer && <iframe title={`Tráiler de ${item.titulo}`} src={urlTrailer(ficha.trailer, window.location.origin)} allow="autoplay; encrypted-media" tabIndex={-1} />}
+            {conTrailer && ficha.trailer && <TraillerSilencioso clave={ficha.trailer} titulo={item.titulo} />}
         </div>
         <div className="tarjeta-flotante-cuerpo">
             <h3>{item.titulo}</h3>
