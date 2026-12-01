@@ -1145,14 +1145,39 @@ async function pedirDestacada(senal) {
     } catch { return null; }
 }
 
+// Tráiler de una película para la tarjeta: se pide a la ficha la primera vez y queda guardado en memoria.
+const trailersTarjeta = new Map();
+async function trailerDeTarjeta(id) {
+    if (trailersTarjeta.has(id)) return trailersTarjeta.get(id);
+    const datos = await fetch(`/catalogo/detalle/pelicula/${id}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const clave = typeof datos?.trailer === 'string' ? datos.trailer : null;
+    trailersTarjeta.set(id, clave);
+    return clave;
+}
+
 function Tarjeta({ item, vista, abrir }) {
     const { esVisto } = useCuenta();
     const poster = urlPoster(item.poster);
     const visto = esVisto(claveItem(item));
     const meta = item.etiqueta || `${textoTipo(item, vista)}${item.fecha_estreno ? ` · ${item.fecha_estreno.slice(0, 4)}` : ''}`;
-    return <button type="button" className={`tarjeta${item.actual ? ' tarjeta-actual' : ''}`} aria-label={`Ver detalle de ${item.titulo}${item.etiqueta ? `, ${item.etiqueta}` : ''}${visto ? ' (vista)' : ''}`} aria-current={item.actual ? 'true' : undefined} onClick={() => abrir(item)}>
+    // Solo películas: a los 7 s de hover se pide el tráiler y a los 10 s sustituye a la parte de arriba (silenciado).
+    const pelicula = item.tipo === 'pelicula' && item.catalogo !== 'anime';
+    const [sobre, setSobre] = useState(false);
+    const [tiempoCumplido, setTiempoCumplido] = useState(false);
+    const [clave, setClave] = useState(null);
+    useEffect(() => {
+        if (!sobre || !pelicula || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+        let vigente = true;
+        const pedir = setTimeout(() => { trailerDeTarjeta(item.id).then((c) => { if (vigente && c) setClave(c); }); }, 7000);
+        const mostrar = setTimeout(() => { if (vigente) setTiempoCumplido(true); }, 10000);
+        return () => { vigente = false; clearTimeout(pedir); clearTimeout(mostrar); setTiempoCumplido(false); };
+    }, [sobre, pelicula, item.id]);
+    const entrar = () => setSobre(true);
+    const salir = () => setSobre(false);
+    return <button type="button" className={`tarjeta${item.actual ? ' tarjeta-actual' : ''}`} onMouseEnter={entrar} onMouseLeave={salir} onFocus={entrar} onBlur={salir} aria-label={`Ver detalle de ${item.titulo}${item.etiqueta ? `, ${item.etiqueta}` : ''}${visto ? ' (vista)' : ''}`} aria-current={item.actual ? 'true' : undefined} onClick={() => abrir(item)}>
         {visto && <span className="tarjeta-visto" aria-hidden="true"><Icono nombre="check" /></span>}
         {item.etiqueta && <span className="tarjeta-etiqueta" aria-hidden="true">{item.etiqueta}</span>}
+        {tiempoCumplido && clave && <span className="tarjeta-trailer" aria-hidden="true"><iframe title={`Tráiler de ${item.titulo}`} src={urlTrailer(clave, window.location.origin)} allow="autoplay; encrypted-media" tabIndex={-1} /></span>}
         {poster ? <img src={poster} alt="" loading="lazy" /> : <span className="tarjeta-vacia" aria-hidden="true">{item.titulo}</span>}
         <span className="tarjeta-pie"><span className="tarjeta-titulo">{item.titulo}</span><span className="tarjeta-meta">{meta}</span></span>
         {item.progreso > 0 && <span className="tarjeta-progreso" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(item.progreso * 100))}%` }} /></span>}

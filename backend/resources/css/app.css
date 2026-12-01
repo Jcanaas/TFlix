@@ -101,6 +101,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 .tarjeta-pie { position: absolute; inset: auto 0 0; display: grid; gap: var(--sp-1); padding: var(--sp-6) var(--sp-3) var(--sp-3); background: linear-gradient(to top, var(--bg), transparent); opacity: 0; transition: opacity .25s; }
 .tarjeta-titulo { font-size: var(--fs-sm); font-weight: 700; overflow-wrap: anywhere; }
 .tarjeta-meta { color: var(--text-2); font-size: var(--fs-xs); }
+.tarjeta-trailer { position: absolute; top: 0; left: 0; z-index: 2; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--bg); pointer-events: none; animation: tarjeta-trailer-entra .4s ease both; }
+.tarjeta-trailer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; transform: scale(1.25); }   /* recorta la barra de título y el logotipo de YouTube */
+@keyframes tarjeta-trailer-entra { from { opacity: 0; } to { opacity: 1; } }
 .tarjeta:hover, .tarjeta:focus-visible { z-index: 1; transform: scale(1.06); box-shadow: 0 var(--sp-2) var(--sp-6) var(--bg); outline-offset: 0; }
 .tarjeta:hover .tarjeta-pie, .tarjeta:focus-visible .tarjeta-pie { opacity: 1; }
 
