@@ -1165,8 +1165,7 @@ function Tarjeta({ item, vista, abrir }) {
     const poster = urlPoster(item.poster);
     const visto = esVisto(claveItem(item));
     const meta = item.etiqueta || `${textoTipo(item, vista)}${item.fecha_estreno ? ` · ${item.fecha_estreno.slice(0, 4)}` : ''}`;
-    // Solo películas. Los primeros 7 s de hover se queda como siempre; después se abre un avance más grande y horizontal con la ficha,
-    // y a los 3 s de abrirse la imagen se sustituye por el tráiler silenciado.
+    // Solo películas. A los 3 s de hover se abre el avance horizontal con la ficha; a los 3 s de abrirse, el tráiler silenciado sustituye a la imagen.
     const pelicula = item.tipo === 'pelicula' && item.catalogo !== 'anime';
     const boton = useRef(null);
     const cierre = useRef(null);
@@ -1178,7 +1177,7 @@ function Tarjeta({ item, vista, abrir }) {
     useEffect(() => {
         if (!sobre || !pelicula || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
         let vigente = true;
-        const pedir = setTimeout(() => { fichaDeTarjeta(item.id).then((f) => { if (vigente && f) setFicha(f); }); }, 5000);
+        const pedir = setTimeout(() => { fichaDeTarjeta(item.id).then((f) => { if (vigente && f) setFicha(f); }); }, 1000);
         const abrirAvance = setTimeout(() => {
             if (!vigente || !boton.current) return;
             const r = boton.current.getBoundingClientRect();
@@ -1186,8 +1185,8 @@ function Tarjeta({ item, vista, abrir }) {
             const alto = ancho * 9 / 16 + 230;
             setSitio({ ancho, left: Math.min(Math.max(r.left + r.width / 2 - ancho / 2, 16), window.innerWidth - ancho - 16), top: Math.min(Math.max(r.top, 16), Math.max(16, window.innerHeight - alto - 16)) });
             setAbierta(true);
-        }, 7000);
-        const poner = setTimeout(() => { if (vigente) setConTrailer(true); }, 10000);
+        }, 3000);
+        const poner = setTimeout(() => { if (vigente) setConTrailer(true); }, 6000);
         return () => { vigente = false; clearTimeout(pedir); clearTimeout(abrirAvance); clearTimeout(poner); setAbierta(false); setConTrailer(false); };
     }, [sobre, pelicula, item.id]);
     useEffect(() => {   // el avance se cierra al desplazar la página o cambiar su tamaño, porque iría descolocado
