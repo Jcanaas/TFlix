@@ -102,6 +102,20 @@ class AsistenteTest extends TestCase
         });
     }
 
+    public function test_la_respuesta_solo_conserva_fichas_de_ids_del_contexto(): void
+    {
+        config(['services.nim.key' => 'k', 'services.nim.url' => 'https://nim.example/v1', 'services.tmdb.key' => 'tmdb']);
+        $dentro = now('Europe/Madrid')->addDays(3)->toDateString();
+        Http::fake([
+            'api.themoviedb.org/*' => Http::response(['results' => [['id' => 11, 'title' => 'Estreno Semanal', 'release_date' => $dentro]]]),
+            'nim.example/*' => Http::response(['choices' => [['message' => ['content' => 'Mira [[ficha:pelicula:11|Estreno Semanal]], [[ficha:pelicula:999999|Inventada]] y [[ir:ajustes]] o [[ir:peliculas]].']]]]),
+        ]);
+
+        $this->actingAs(User::factory()->create())->postJson('/comunidad/asistente', $this->mensaje())
+            ->assertOk()
+            ->assertJsonPath('respuesta', 'Mira [[ficha:pelicula:11|Estreno Semanal]], Inventada y  o [[ir:peliculas]].');
+    }
+
     public function test_valida_la_entrada_sin_llamar_al_servicio(): void
     {
         config(['services.nim.key' => 'k']);

@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Validator;
 /** Asistente de TFlix: reenvía la conversación a NVIDIA NIM. Sin sesión no se atiende; la clave nunca sale del servidor. */
 class AsistenteController extends Controller
 {
+    /** IDs de TMDB que el asistente ha visto en el contexto; solo a estos puede llevar a una ficha. */
+    private array $idsPermitidos = [];
+
     private const INSTRUCCIONES = 'Eres el asistente de TFlix, una app para descubrir películas y series en español. Responde breve y claro, en el idioma de la persona. Puedes recomendar títulos, explicar cómo usar TFlix y hablar de cine. No inventes estrenos ni datos concretos que no conozcas; si no lo sabes, dilo. Puedes llevar a la persona a una ficha escribiendo [[ficha:pelicula:ID|Título]] (o serie) usando solo los ID que aparecen en los datos, o a la portada de películas con [[ir:peliculas]]. Úsalo solo cuando ayude y no inventes IDs.';
 
     public function chat(Request $peticion): JsonResponse
@@ -54,7 +57,7 @@ class AsistenteController extends Controller
             return response()->json(['message' => 'El asistente no responde ahora mismo. Prueba de nuevo en un rato.'], 502);
         }
 
-        return response()->json(['respuesta' => trim($texto)]);
+        return response()->json(['respuesta' => $this->sanear(trim($texto))]);
     }
 
     /**
@@ -67,12 +70,20 @@ class AsistenteController extends Controller
 
         $lista = DB::table('lista_elementos')->join('listas', 'listas.id', '=', 'lista_elementos.lista_id')
             ->where('listas.user_id', $usuario->id)->where('listas.principal', true)
-            ->orderByDesc('lista_elementos.created_at')->limit(15)->pluck('lista_elementos.titulo')
-            ->map(fn ($t) => $limpiar($t))->filter()->values()->all();
+            ->orderByDesc('lista_elementos.created_at')->limit(15)->get(['lista_elementos.clave', 'lista_elementos.titulo'])
+            ->map(function (object $e) use ($limpiar): string {
+                $this->recordarId($e->clave);
+
+                return $limpiar($e->titulo);
+            })->filter()->values()->all();
 
         $resenas = DB::table('resenas')->where('user_id', $usuario->id)->orderByDesc('updated_at')->limit(10)
-            ->get(['pelicula_titulo', 'puntuacion'])
-            ->map(fn (object $r): string => $limpiar($r->pelicula_titulo ?? '').' ('.(int) $r->puntuacion.'/5)')->filter(fn (string $t) => $t !== ' (0/5)')->values()->all();
+            ->get(['pelicula_id', 'pelicula_titulo', 'puntuacion'])
+            ->map(function (object $r) use ($limpiar): string {
+                $this->recordarId($r->pelicula_id);
+
+                return $limpiar($r->pelicula_titulo ?? '').' ('.(int) $r->puntuacion.'/5)';
+            })->filter(fn (string $t) => $t !== ' (0/5)')->values()->all();
 
         $amigos = DB::table('seguimientos as a')->join('seguimientos as b', function ($union): void {
             $union->on('b.seguidor_id', '=', 'a.seguido_id')->on('b.seguido_id', '=', 'a.seguidor_id');
@@ -160,6 +171,7 @@ class AsistenteController extends Controller
                 continue;
             }
             $dias = (int) $hoy->diff($fecha)->format('%r%a');
+            $this->recordarId('tmdb-pelicula-'.$pelicula['id']);
             $texto = mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $pelicula['titulo'])), 0, 80).' ['.$pelicula['id'].'] ('.$fecha->format('d/m/Y').')';
             if ($dias >= 0 && $dias <= 7) {
                 $semana[] = $texto;
@@ -171,5 +183,26 @@ class AsistenteController extends Controller
         }
 
         return ['semana' => array_slice($semana, 0, 10), 'proximos' => array_slice($proximos, 0, 12), 'despues' => array_slice($despues, 0, 15)];
+    }
+
+    /** Guarda el ID de TMDB de una clave tipo «tmdb-pelicula-123» (o el número directo) como permitido. */
+    private function recordarId(mixed $clave): void
+    {
+        if (is_string($clave) && preg_match('/-(\d{1,12})$/', $clave, $m) === 1) {
+            $this->idsPermitidos[$m[1]] = true;
+        }
+    }
+
+    /**
+     * Quita las fichas que el modelo ha inventado: solo se conserva [[ficha:…]] si el ID estaba en el contexto; el resto queda como texto.
+     * Las acciones de «ir» se limitan a las pantallas conocidas.
+     */
+    private function sanear(string $texto): string
+    {
+        $texto = preg_replace_callback('/\[\[ficha:(pelicula|serie):(\d{1,12})\|([^\]\n]{1,80})\]\]/', function (array $m): string {
+            return isset($this->idsPermitidos[$m[2]]) ? $m[0] : trim($m[3]);
+        }, $texto) ?? $texto;
+
+        return preg_replace('/\[\[ir:(?!peliculas\]\]|inicio\]\])[^\]]*\]\]/', '', $texto) ?? $texto;
     }
 }
