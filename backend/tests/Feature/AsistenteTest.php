@@ -43,6 +43,33 @@ class AsistenteTest extends TestCase
         });
     }
 
+    public function test_el_contexto_incluye_lista_reseñas_y_amigos_pero_no_desconocidos(): void
+    {
+        config(['services.nim.key' => 'k', 'services.nim.url' => 'https://nim.example/v1']);
+        Http::fake(['nim.example/*' => Http::response(['choices' => [['message' => ['content' => 'ok']]]])]);
+        $yo = User::factory()->create(['name' => 'Yo']);
+        $amiga = User::factory()->create(['name' => 'Amiga', 'email' => 'amiga@example.com']);
+        $extraña = User::factory()->create(['name' => 'Extraña']);
+        $listaYo = \DB::table('listas')->insertGetId(['user_id' => $yo->id, 'nombre' => 'Mi lista', 'principal' => true, 'created_at' => now(), 'updated_at' => now()]);
+        \DB::table('lista_elementos')->insert(['lista_id' => $listaYo, 'clave' => 'tmdb-pelicula-1', 'titulo' => 'Origen', 'created_at' => now(), 'updated_at' => now()]);
+        \DB::table('resenas')->insert(['user_id' => $amiga->id, 'pelicula_id' => 'tmdb-pelicula-2', 'pelicula_titulo' => 'Interstellar', 'titulo' => 'x', 'puntuacion' => 5, 'texto' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+        \DB::table('resenas')->insert(['user_id' => $extraña->id, 'pelicula_id' => 'tmdb-pelicula-3', 'pelicula_titulo' => 'Secreta', 'titulo' => 'x', 'puntuacion' => 1, 'texto' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+        \DB::table('seguimientos')->insert([
+            ['seguidor_id' => $yo->id, 'seguido_id' => $amiga->id, 'created_at' => now(), 'updated_at' => now()],
+            ['seguidor_id' => $amiga->id, 'seguido_id' => $yo->id, 'created_at' => now(), 'updated_at' => now()],
+            ['seguidor_id' => $extraña->id, 'seguido_id' => $yo->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $this->actingAs($yo)->postJson('/comunidad/asistente', $this->mensaje())->assertOk();
+
+        Http::assertSent(function (Request $p): bool {
+            $sistema = $p['messages'][0]['content'];
+
+            return str_contains($sistema, 'Origen') && str_contains($sistema, 'Interstellar') && str_contains($sistema, 'Amiga')
+                && ! str_contains($sistema, 'Secreta') && ! str_contains($sistema, 'Extraña') && ! str_contains($sistema, 'amiga@example.com');
+        });
+    }
+
     public function test_valida_la_entrada_sin_llamar_al_servicio(): void
     {
         config(['services.nim.key' => 'k']);
