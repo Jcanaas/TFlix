@@ -52,6 +52,7 @@ export function CuentaProvider({ children }) {
             if (respuesta.status === 413) throw new Error('La imagen pesa demasiado: la foto admite hasta 5 MB y el banner hasta 10 MB.');
             if (ruta.startsWith('/salas/') && respuesta.status === 403 && contenido.message) throw new Error(contenido.message);
             if (ruta.startsWith('/salas/') && respuesta.status === 404) throw new Error('La sala ya no existe o el enlace no es válido. Pide un enlace nuevo al anfitrión.');
+            if ((respuesta.status === 502 || respuesta.status === 503) && contenido.message) throw new Error(contenido.message);
             if (respuesta.status === 404) throw new Error('No se encontró lo que buscas.');
             if (respuesta.status === 429) throw new Error('Demasiados intentos. Espera un momento y vuelve a intentarlo.');
             if (respuesta.status === 422 && contenido.errors) {

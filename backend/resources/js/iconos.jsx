@@ -3,6 +3,7 @@ import React from 'react';
 // Iconos de la interfaz: trazos de 24×24 que heredan el color del texto (currentColor), para que encajen con los tokens del diseño
 // en vez de los emojis del sistema, que cambian de aspecto en cada equipo.
 const TRAZOS = {
+    chat: <path d="M4 5.5h16v10.5H9.5L5 20v-4H4z" />,
     musica: <><path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></>,
     reproducir: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none" />,
     pausa: <><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none" /><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none" /></>,

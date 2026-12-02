@@ -618,3 +618,8 @@ export const agregarToasts = (toasts, nuevos) => {
     return [...actuales, ...sinRepetir].slice(-MAX_TOASTS);
 };
 export const etiquetaAccionAviso = (tipo) => ({ seguidor: 'Ver perfil', resena: 'Ver título', recomendacion: 'Ver título', invitacion: 'Ver invitación', sala: 'Unirme a la sala' }[tipo] ?? 'Abrir');
+
+// Asistente: se puede desactivar desde Ajustes. Vive en el navegador (no hace falta tocar la base de datos).
+const ASISTENTE = 'tflix.asistente';
+export const asistenteActivado = (almacen) => { try { return almacen.getItem(ASISTENTE) !== 'no'; } catch { return true; } };
+export const guardarAsistenteActivado = (almacen, activado) => { try { almacen.setItem(ASISTENTE, activado ? 'si' : 'no'); window.dispatchEvent(new Event('tflix-asistente')); } catch { /* sin almacenamiento: vale solo esta vez */ } };

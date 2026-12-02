@@ -8,6 +8,13 @@ return [
     ],
 
     // Correo(s) del superadmin (separados por comas): designa administradores y la película destacada. Vacío: no hay superadmin.
+    // Asistente de TFlix: NVIDIA NIM (API compatible con OpenAI). La clave solo vive en el servidor (.env).
+    'nim' => [
+        'key' => env('NVIDIA_NIM_API_KEY'),
+        'url' => env('NVIDIA_NIM_URL', 'https://integrate.api.nvidia.com/v1'),
+        'modelo' => env('NVIDIA_NIM_MODELO', 'meta/llama-3.1-8b-instruct'),
+    ],
+
     'superadmin_email' => env('TFLIX_SUPERADMIN_EMAIL', ''),
 
     'node' => [

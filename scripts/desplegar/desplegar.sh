@@ -40,7 +40,7 @@ rsync -az --delete --human-readable -e "ssh ${opciones[*]}" \
 # Claves de servicios (TMDB, OpenSubtitles…) y correo del superadmin: salen de tu backend/.env local por el canal SSH cifrado y
 # solo rellenan lo que esté vacío en el servidor. Nada de esto se versiona ni se imprime.
 if [ -f backend/.env ]; then
-  grep -E '^(TMDB_API_KEY|OPENSUBTITLES_API_KEY|OPENSUBTITLES_USERNAME|OPENSUBTITLES_PASSWORD|TFLIX_SUPERADMIN_EMAIL|TFLIX_STREAM_TRACKER_URLS|YOUTUBE_API_KEY)=.' backend/.env \
+  grep -E '^(TMDB_API_KEY|OPENSUBTITLES_API_KEY|OPENSUBTITLES_USERNAME|OPENSUBTITLES_PASSWORD|TFLIX_SUPERADMIN_EMAIL|TFLIX_STREAM_TRACKER_URLS|YOUTUBE_API_KEY|NVIDIA_NIM_API_KEY|NVIDIA_NIM_MODELO)=.' backend/.env \
     | ejecutar "umask 077; cat > /root/.tflix-claves.env" || true
 else
   echo "Aviso: no hay backend/.env local; tendrás que poner TMDB_API_KEY y demás en el .env del servidor."

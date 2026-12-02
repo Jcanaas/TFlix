@@ -1,11 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Icono } from './iconos.jsx';
 import { Avatar, navegar, useCuenta } from './comunidad.jsx';
-import { esAdminRol, etiquetaRol, guardarListasInicio, leerListasInicio, permisosSobre, urlPosterPequeno } from './almacen.js';
+import { asistenteActivado, esAdminRol, etiquetaRol, guardarAsistenteActivado, guardarListasInicio, leerListasInicio, permisosSobre, urlPosterPequeno } from './almacen.js';
 
 // Ajustes de la cuenta. «Inicio»: qué listas salen como filas bajo la portada. «Administración» (solo administradores): buscar usuarios,
 // designar administradores (superadmin), eliminar cuentas y la película destacada (superadmin).
 const almacen = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
+
+// Interruptor del asistente flotante (solo con sesión iniciada, como el propio asistente).
+function AjustesAsistente() {
+    const [activo, setActivo] = useState(() => asistenteActivado(almacen));
+    return <section className="ajustes-seccion" aria-labelledby="ajustes-asistente">
+        <h3 id="ajustes-asistente">Asistente</h3>
+        <p className="panel-nota">Un botón flotante para pedir recomendaciones, ver estrenos y seguir lo que hacen tus amigos. Se ve en toda la app.</p>
+        <label className="asistente-interruptor"><input type="checkbox" checked={activo} onChange={(evento) => { setActivo(evento.target.checked); guardarAsistenteActivado(almacen, evento.target.checked); }} /> Mostrar el asistente</label>
+    </section>;
+}
 
 function AjustesInicio({ usuario, listas }) {
     const [seleccion, setSeleccion] = useState(() => leerListasInicio(almacen, usuario.id));
@@ -155,6 +165,7 @@ export default function Ajustes({ volver }) {
             {PESTANAS.map(([clave, nombre]) => <button key={clave} type="button" aria-pressed={pestana === clave} onClick={() => setPestana(clave)}>{nombre}</button>)}
         </nav>
         {pestana === 'inicio' && <AjustesInicio usuario={usuario} listas={listas} />}
+        {pestana === 'inicio' && <AjustesAsistente />}
         {pestana === 'admin' && esAdminRol(usuario.rol) && <AjustesAdministracion usuario={usuario} />}
     </div>;
 }

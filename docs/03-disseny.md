@@ -161,6 +161,7 @@ La API es JSON y comparte la sesión de Laravel (cookie + token CSRF: `GET /comu
 | `GET /catalogo/persona/{id}` · `/catalogo/coleccion/{id}` | Filmografía y sagas |
 | `GET /catalogo/fuentes` | Fuentes de reproducción de un título/episodio |
 | `GET /catalogo/subtitulos` · `/{id}` | Búsqueda y descarga de subtítulos |
+| `POST /comunidad/asistente` (con sesión) | Asistente flotante: reenvía hasta 12 mensajes a NVIDIA NIM (API compatible con OpenAI). La clave viaja solo en el servidor. Límite de 20 peticiones/minuto |
 | `GET /catalogo/bso/obra/{tipo}/{id}` | Obra de TMDB (película o serie) con sus álbumes: `verificada` si nombra la obra, lo firma un compositor acreditado y es del año del estreno (±1); si no, «posible coincidencia». Distingue música original de recopilaciones de canciones. Caché 6 h |
 | `GET /catalogo/bso?q=` | Álbumes de bandas sonoras por texto, sin verificar (iTunes Search; caché 6 h) |
 | `GET /catalogo/bso/pista?nombre=&artista=&album=&duracion_ms=` | Audio oficial de YouTube de **una** pista: solo se acepta un vídeo incrustable cuyo título nombra la pista y cuya duración coincide (±3 s), sin remixes ni versiones. Clave en el servidor; caché 30 días (1 día si no hay) |

@@ -750,6 +750,34 @@ ul { margin: 0; padding: 0; list-style: none; }
   .bso-hero h3 { font-size: var(--fs-lg); }
 }
 
+/* Asistente flotante */
+.asistente-boton { position: fixed; right: var(--sp-6); bottom: var(--sp-6); z-index: 45; display: grid; place-items: center; width: calc(var(--sp-8) * 1.5); height: calc(var(--sp-8) * 1.5); padding: 0; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); cursor: pointer; box-shadow: 0 var(--sp-2) var(--sp-6) var(--bg); }
+.asistente-boton .icono { width: var(--sp-6); height: var(--sp-6); }
+.asistente-boton:hover, .asistente-boton[aria-expanded="true"] { opacity: .85; }
+.asistente-panel { position: fixed; right: var(--sp-6); bottom: calc(var(--sp-8) * 3); z-index: 45; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(calc(100vw - var(--sp-8)), calc(var(--sp-8) * 11)); height: min(calc(var(--sp-8) * 15), calc(100vh - var(--sp-8) * 5)); overflow: hidden; border: solid thin var(--line); border-radius: var(--r); background: var(--surface-1); box-shadow: 0 var(--sp-3) var(--sp-8) var(--bg); }
+.asistente-cabecera { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4); border-bottom: solid thin var(--line); }
+.asistente-cabecera strong { color: var(--accent); }
+.asistente-cerrar { display: grid; place-items: center; padding: var(--sp-1); border: 0; border-radius: var(--r-full); background: none; color: var(--text-2); cursor: pointer; }
+.asistente-cerrar:hover { background: var(--surface-3); color: var(--text); }
+.asistente-registro { display: grid; align-content: start; gap: var(--sp-3); min-height: 0; overflow-y: auto; padding: var(--sp-4); }
+.asistente-bienvenida { display: grid; gap: var(--sp-3); color: var(--text-2); font-size: var(--fs-sm); }
+.asistente-bienvenida p { margin: 0; }
+.asistente-sugerencias { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.asistente-sugerencias button { padding: var(--sp-1) var(--sp-3); border: solid thin var(--accent); border-radius: var(--r-full); background: none; color: var(--accent); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.asistente-sugerencias button:hover { background: var(--surface-3); }
+.asistente-msg { max-width: 88%; margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--fs-sm); white-space: pre-wrap; }
+.asistente-msg-usuario { justify-self: end; background: var(--accent); color: var(--on-accent); }
+.asistente-msg-ia { justify-self: start; background: var(--surface-2); color: var(--text); }
+.asistente-pensando { margin: 0; color: var(--text-3); font-size: var(--fs-sm); animation: asistente-latido 1.2s ease-in-out infinite; }
+@keyframes asistente-latido { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+.asistente-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
+.asistente-formulario { display: flex; gap: var(--sp-2); padding: var(--sp-3); border-top: solid thin var(--line); }
+.asistente-formulario input { flex: 1 1 0; min-width: 0; padding: var(--sp-2) var(--sp-3); border: solid thin var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: inherit; font-size: var(--fs-sm); }
+.asistente-formulario input:focus-visible { outline: none; border-color: var(--accent); }
+.asistente-formulario .boton { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); }
+.asistente-interruptor { display: flex; align-items: center; gap: var(--sp-2); color: var(--text); font-size: var(--fs-sm); cursor: pointer; }
+.asistente-interruptor input { width: var(--sp-4); height: var(--sp-4); accent-color: var(--accent); }
+@media (max-width: 800px) { .asistente-panel { right: var(--sp-3); bottom: calc(var(--sp-8) * 3); left: var(--sp-3); width: auto; } .asistente-boton { right: var(--sp-4); bottom: var(--sp-4); } }
 /* Moderación y roles */
 .etiqueta-spoiler { display: inline-block; margin-right: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-full); background: var(--warn); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; }
 .resena-spoiler { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border: dashed thin var(--line); border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); }

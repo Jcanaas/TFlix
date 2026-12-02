@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdministracionController;
 use App\Http\Controllers\AlmacenamientoController;
+use App\Http\Controllers\AsistenteController;
 use App\Http\Controllers\ColaboradoresListasController;
 use App\Http\Controllers\ComunidadController;
 use App\Http\Controllers\FilasController;
@@ -32,6 +33,7 @@ Route::prefix('comunidad')->group(function () {
     Route::get('titulos/{clave}/resumen', [TitulosComunidadController::class, 'resumenTitulo'])->middleware('throttle:120,1')->where('clave', '[A-Za-z0-9_-]{1,100}');
 
     Route::middleware('auth')->group(function () {
+        Route::post('asistente', [AsistenteController::class, 'chat'])->middleware('throttle:20,1');
         Route::get('directorio', [PerfilesController::class, 'directorio'])->middleware('throttle:60,1');
         Route::get('porque-viste', [FilasController::class, 'porqueViste'])->middleware('throttle:30,1');
         Route::get('ajustes/almacenamiento', [AlmacenamientoController::class, 'mostrar'])->middleware('throttle:30,1');
