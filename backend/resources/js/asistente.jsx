@@ -30,6 +30,14 @@ function irA(ruta) {
 }
 const RUTA_IR = { peliculas: '/?vista=peliculas', inicio: '/' };
 
+// Robot sonriente del botón: ojos neutros que siguen al ratón y «^ ^» al pasar por encima (decorativo).
+function CaraRobot() {
+    return <svg className="asistente-cara" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+        <g className="asistente-cara-normal"><rect className="asistente-ojo" x="13.4" y="16.1" width="5.2" height="11.8" rx="2.6" /><rect className="asistente-ojo" x="25.4" y="16.1" width="5.2" height="11.8" rx="2.6" /></g>
+        <g className="asistente-cara-feliz"><path d="M12.5 24 Q16.3 16 20.1 24" /><path d="M25.2 24 Q29 16 32.8 24" /></g>
+    </svg>;
+}
+
 export default function Asistente() {
     const { usuario, solicitar } = useCuenta();
     const [activo, setActivo] = useState(() => asistenteActivado(almacen));
@@ -40,6 +48,9 @@ export default function Asistente() {
     const [error, setError] = useState('');
     const registro = useRef(null);
     const campo = useRef(null);
+    const lanzador = useRef(null);
+    const raiz = useRef(null);
+    const [sobreBoton, setSobreBoton] = useState(false);
 
     useEffect(() => {
         const alCambiar = () => setActivo(asistenteActivado(almacen));
@@ -47,6 +58,26 @@ export default function Asistente() {
         return () => window.removeEventListener('tflix-asistente', alCambiar);
     }, []);
     useEffect(() => { if (abierto) campo.current?.focus(); }, [abierto]);
+    // Los ojos siguen al ratón (solo con puntero fino y sin «reducir movimiento»).
+    useEffect(() => {
+        if (!window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return undefined;
+        let marco = 0;
+        const mover = (evento) => {
+            if (marco) return;
+            marco = requestAnimationFrame(() => {
+                marco = 0;
+                const caja = lanzador.current?.getBoundingClientRect();
+                if (!caja) return;
+                const dx = evento.clientX - (caja.left + caja.width / 2), dy = evento.clientY - (caja.top + caja.height / 2);
+                const distancia = Math.hypot(dx, dy) || 1;
+                const k = (Math.min(distancia / 160, 1) * 3) / distancia;
+                raiz.current?.style.setProperty('--ojo-x', `${(dx * k).toFixed(2)}px`);
+                raiz.current?.style.setProperty('--ojo-y', `${(dy * k).toFixed(2)}px`);
+            });
+        };
+        window.addEventListener('pointermove', mover, { passive: true });
+        return () => { window.removeEventListener('pointermove', mover); cancelAnimationFrame(marco); };
+    }, []);
     useEffect(() => { if (registro.current) registro.current.scrollTop = registro.current.scrollHeight; }, [mensajes, pensando]);
     useEffect(() => {
         if (!abierto) return undefined;
@@ -71,9 +102,10 @@ export default function Asistente() {
         } finally { setPensando(false); }
     }
 
-    return <>
-        <button type="button" className="asistente-boton" aria-expanded={abierto} aria-controls="asistente-panel" onClick={() => setAbierto(!abierto)} aria-label={abierto ? 'Cerrar el asistente' : 'Abrir el asistente'}>
-            <Icono nombre="chat" />
+    return <div ref={raiz} className="asistente-raiz">
+        <button ref={lanzador} type="button" className="asistente-boton" aria-expanded={abierto} aria-controls="asistente-panel" onClick={() => setAbierto(!abierto)} aria-label={abierto ? 'Cerrar el asistente' : 'Abrir el asistente'}
+            onPointerEnter={(evento) => setSobreBoton(evento.pointerType === 'mouse')} onPointerLeave={() => setSobreBoton(false)} data-sobre={sobreBoton}>
+            <span className="asistente-orbe"><CaraRobot /></span>
         </button>
         {abierto && <section id="asistente-panel" className="asistente-panel" role="dialog" aria-label="Asistente de TFlix">
             <header className="asistente-cabecera">
@@ -100,5 +132,5 @@ export default function Asistente() {
                 <button type="submit" className="boton boton-principal" disabled={pensando || !texto.trim()}>Enviar</button>
             </form>
         </section>}
-    </>;
+    </div>;
 }
