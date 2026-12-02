@@ -63,10 +63,40 @@ class AsistenteTest extends TestCase
         $this->actingAs($yo)->postJson('/comunidad/asistente', $this->mensaje())->assertOk();
 
         Http::assertSent(function (Request $p): bool {
+            if (! str_contains($p->url(), 'nim.example')) {
+                return false;
+            }
             $sistema = $p['messages'][0]['content'];
 
             return str_contains($sistema, 'Origen') && str_contains($sistema, 'Interstellar') && str_contains($sistema, 'Amiga')
                 && ! str_contains($sistema, 'Secreta') && ! str_contains($sistema, 'Extraña') && ! str_contains($sistema, 'amiga@example.com');
+        });
+    }
+
+    public function test_el_contexto_incluye_estrenos_de_esta_semana_y_proximos(): void
+    {
+        config(['services.nim.key' => 'k', 'services.nim.url' => 'https://nim.example/v1', 'services.tmdb.key' => 'tmdb']);
+        $dentro = now('Europe/Madrid')->addDays(3)->toDateString();
+        $despues = now('Europe/Madrid')->addDays(30)->toDateString();
+        $lejos = now('Europe/Madrid')->addDays(200)->toDateString();
+        Http::fake([
+            'api.themoviedb.org/*' => Http::response(['results' => [
+                ['title' => 'Estreno Semanal', 'release_date' => $dentro],
+                ['title' => 'Estreno Proximo', 'release_date' => $despues],
+                ['title' => 'Estreno Lejano', 'release_date' => $lejos],
+            ]]),
+            'nim.example/*' => Http::response(['choices' => [['message' => ['content' => 'ok']]]]),
+        ]);
+
+        $this->actingAs(User::factory()->create())->postJson('/comunidad/asistente', $this->mensaje())->assertOk();
+
+        Http::assertSent(function (Request $p): bool {
+            if (! str_contains($p->url(), 'nim.example')) {
+                return false;
+            }
+            $sistema = $p['messages'][0]['content'];
+
+            return str_contains($sistema, 'Estreno Semanal') && str_contains($sistema, 'Estreno Proximo') && ! str_contains($sistema, 'Estreno Lejano');
         });
     }
 
