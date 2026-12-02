@@ -751,7 +751,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 /* Asistente: botón con el robot sonriente (ojos que siguen al ratón y «^ ^» al pasar por encima) */
-.asistente-raiz { position: fixed; inset: 0; pointer-events: none; }
+.asistente-raiz { position: fixed; inset: 0; z-index: 70; pointer-events: none; }   /* fixed crea su propio contexto de apilado: el z-index tiene que estar aquí para quedar sobre el contenido */
 .asistente-raiz > * { pointer-events: auto; }
 .asistente-boton { position: fixed; right: var(--sp-6); bottom: var(--sp-6); z-index: 70; display: grid; place-items: center; width: calc(var(--sp-8) * 1.9); height: calc(var(--sp-8) * 1.9); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform .26s cubic-bezier(.22, .78, .26, 1); }
 .asistente-boton:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
