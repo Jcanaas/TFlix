@@ -773,6 +773,13 @@ ul { margin: 0; padding: 0; list-style: none; }
 .asistente-accion { display: inline-flex; align-items: center; gap: var(--sp-2); margin: var(--sp-1) 0; padding: var(--sp-1) var(--sp-3); border: solid thin var(--accent); border-radius: var(--r-full); background: none; color: var(--accent); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
 .asistente-accion .icono { width: var(--sp-4); height: var(--sp-4); }
 .asistente-accion:hover { background: var(--surface-3); }
+.asistente-brillo { background: linear-gradient(90deg, var(--text-3) 0%, var(--accent) 50%, var(--text-3) 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: asistente-brillo 1.6s linear infinite; }
+@keyframes asistente-brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.asistente-palabra { display: inline-block; animation: asistente-palabra-entra .4s ease both; animation-delay: var(--pausa, 0s); }
+@keyframes asistente-palabra-entra { from { opacity: 0; filter: blur(1px); } to { opacity: 1; filter: none; } }
+.asistente-aviso { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: solid thin var(--danger); border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-sm); }
+.asistente-aviso .icono { flex: none; width: var(--sp-4); height: var(--sp-4); color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .asistente-brillo, .asistente-palabra { animation: none; } .asistente-brillo { color: var(--text-2); background: none; -webkit-text-fill-color: currentColor; } }
 .asistente-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
 .asistente-formulario { display: flex; gap: var(--sp-2); padding: var(--sp-3); border-top: solid thin var(--line); }
 .asistente-formulario input { flex: 1 1 0; min-width: 0; padding: var(--sp-2) var(--sp-3); border: solid thin var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: inherit; font-size: var(--fs-sm); }

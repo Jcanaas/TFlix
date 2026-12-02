@@ -86,13 +86,13 @@ export default function Asistente() {
                     <div className="asistente-sugerencias">{SUGERENCIAS.map((idea) => <button key={idea} type="button" onClick={() => enviar(null, idea)}>{idea}</button>)}</div>
                 </div>}
                 {mensajes.map((mensaje, indice) => <p key={indice} className={`asistente-msg asistente-msg-${mensaje.rol === 'user' ? 'usuario' : 'ia'}`}>
-                    {mensaje.rol === 'user' ? mensaje.texto : partirRespuesta(mensaje.texto).map((parte, i) => typeof parte === 'string' ? <React.Fragment key={i}>{parte}</React.Fragment>
+                    {mensaje.rol === 'user' ? mensaje.texto : partirRespuesta(mensaje.texto).map((parte, i) => typeof parte === 'string' ? <React.Fragment key={i}>{parte.split(/(\s+)/).map((palabra, k) => /^\s*$/.test(palabra) ? palabra : <span key={k} className="asistente-palabra" style={{ '--pausa': Math.min(k, 40) * 0.03 + 's' }}>{palabra}</span>)}</React.Fragment>
                         : parte.tipo === 'ficha'
                             ? <button key={i} type="button" className="asistente-accion" onClick={() => { setAbierto(false); irA(`/${parte.medio}/${parte.id}`); }}><Icono nombre="reproducir" /> {parte.titulo}</button>
                             : <button key={i} type="button" className="asistente-accion" onClick={() => { setAbierto(false); irA(RUTA_IR[parte.destino]); }}>Ir a {parte.destino === 'peliculas' ? 'Películas' : 'Inicio'}</button>)}
                 </p>)}
-                {pensando && <p className="asistente-pensando" role="status">Pensando…</p>}
-                {error && <p className="asistente-error" role="alert">{error}</p>}
+                {pensando && <p className="asistente-pensando" role="status"><span className="asistente-brillo">Pensando…</span></p>}
+                {error && <div className="asistente-aviso" role="alert"><Icono nombre="info" /><span>{error}</span></div>}
             </div>
             <form className="asistente-formulario" onSubmit={enviar}>
                 <label htmlFor="asistente-pregunta" className="solo-lectores">Escribe tu pregunta</label>
