@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 /** Asistente de TFlix: reenvía la conversación a NVIDIA NIM. Sin sesión no se atiende; la clave nunca sale del servidor. */
 class AsistenteController extends Controller
 {
-    private const INSTRUCCIONES = 'Eres el asistente de TFlix, una app para descubrir películas y series en español. Responde breve y claro, en el idioma de la persona. Puedes recomendar títulos, explicar cómo usar TFlix y hablar de cine. No inventes estrenos ni datos concretos que no conozcas; si no lo sabes, dilo.';
+    private const INSTRUCCIONES = 'Eres el asistente de TFlix, una app para descubrir películas y series en español. Responde breve y claro, en el idioma de la persona. Puedes recomendar títulos, explicar cómo usar TFlix y hablar de cine. No inventes estrenos ni datos concretos que no conozcas; si no lo sabes, dilo. Puedes llevar a la persona a una ficha escribiendo [[ficha:pelicula:ID|Título]] (o serie) usando solo los ID que aparecen en los datos, o a la portada de películas con [[ir:peliculas]]. Úsalo solo cuando ayude y no inventes IDs.';
 
     public function chat(Request $peticion): JsonResponse
     {
@@ -94,6 +94,9 @@ class AsistenteController extends Controller
         if ($estrenos['proximos'] !== []) {
             $partes[] = 'Próximos estrenos (siguientes 2 meses): '.implode('; ', $estrenos['proximos']).'.';
         }
+        if ($estrenos['despues'] !== []) {
+            $partes[] = 'Estrenos más adelante (hasta 12 meses): '.implode('; ', $estrenos['despues']).'.';
+        }
         if ($lista !== []) {
             $partes[] = 'Mi lista: '.implode('; ', $lista).'.';
         }
@@ -108,24 +111,28 @@ class AsistenteController extends Controller
     }
 
     /**
-     * Estrenos de cine en España de TMDB, separados en esta semana y los próximos dos meses. Se guardan 6 h; si TMDB falla, no se incluyen.
+     * Estrenos de cine en España de TMDB (hasta 12 meses), separados por cercanía. Se guardan 6 h; si TMDB falla, no se incluyen.
      *
-     * @return array{semana: list<string>, proximos: list<string>}
+     * @return array{semana: list<string>, proximos: list<string>, despues: list<string>}
      */
     private function estrenos(): array
     {
-        $vacio = ['semana' => [], 'proximos' => []];
+        $vacio = ['semana' => [], 'proximos' => [], 'despues' => []];
         $clave = config('services.tmdb.key');
         if (! is_string($clave) || trim($clave) === '') {
             return $vacio;
         }
 
-        $peliculas = Cache::remember('asistente:estrenos-cine', now()->addHours(6), function () use ($clave): array {
+        $peliculas = Cache::remember('asistente:estrenos-cine:v2', now()->addHours(6), function () use ($clave): array {
             $lista = [];
+            $hoy = now('Europe/Madrid')->toDateString();
+            $hasta = now('Europe/Madrid')->addMonths(12)->toDateString();
             foreach ([1, 2] as $pagina) {
                 try {
-                    $respuesta = Http::acceptJson()->connectTimeout(2)->timeout(4)->get('https://api.themoviedb.org/3/movie/upcoming', [
-                        'api_key' => $clave, 'language' => 'es-ES', 'region' => 'ES', 'page' => $pagina,
+                    $respuesta = Http::acceptJson()->connectTimeout(2)->timeout(4)->get('https://api.themoviedb.org/3/discover/movie', [
+                        'api_key' => $clave, 'language' => 'es-ES', 'region' => 'ES', 'include_adult' => 'false',
+                        'primary_release_date.gte' => $hoy, 'primary_release_date.lte' => $hasta,
+                        'sort_by' => 'primary_release_date.asc', 'page' => $pagina,
                     ]);
                 } catch (ConnectionException) {
                     break;
@@ -134,8 +141,8 @@ class AsistenteController extends Controller
                     break;
                 }
                 foreach ((array) $respuesta->json('results', []) as $pelicula) {
-                    if (is_array($pelicula) && is_string($pelicula['title'] ?? null) && is_string($pelicula['release_date'] ?? null)) {
-                        $lista[] = ['titulo' => $pelicula['title'], 'fecha' => $pelicula['release_date']];
+                    if (is_array($pelicula) && is_int($pelicula['id'] ?? null) && is_string($pelicula['title'] ?? null) && is_string($pelicula['release_date'] ?? null)) {
+                        $lista[] = ['id' => $pelicula['id'], 'titulo' => $pelicula['title'], 'fecha' => $pelicula['release_date']];
                     }
                 }
             }
@@ -146,20 +153,23 @@ class AsistenteController extends Controller
         $hoy = now('Europe/Madrid')->startOfDay();
         $semana = [];
         $proximos = [];
+        $despues = [];
         foreach ($peliculas as $pelicula) {
             $fecha = \DateTimeImmutable::createFromFormat('!Y-m-d', $pelicula['fecha'], new \DateTimeZone('Europe/Madrid'));
             if ($fecha === false) {
                 continue;
             }
             $dias = (int) $hoy->diff($fecha)->format('%r%a');
-            $texto = mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $pelicula['titulo'])), 0, 80).' ('.$fecha->format('d/m').')';
+            $texto = mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $pelicula['titulo'])), 0, 80).' ['.$pelicula['id'].'] ('.$fecha->format('d/m/Y').')';
             if ($dias >= 0 && $dias <= 7) {
                 $semana[] = $texto;
             } elseif ($dias > 7 && $dias <= 60) {
                 $proximos[] = $texto;
+            } elseif ($dias > 60 && $dias <= 365) {
+                $despues[] = $texto;
             }
         }
 
-        return ['semana' => array_slice($semana, 0, 10), 'proximos' => array_slice($proximos, 0, 12)];
+        return ['semana' => array_slice($semana, 0, 10), 'proximos' => array_slice($proximos, 0, 12), 'despues' => array_slice($despues, 0, 15)];
     }
 }

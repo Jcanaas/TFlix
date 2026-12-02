@@ -73,17 +73,19 @@ class AsistenteTest extends TestCase
         });
     }
 
-    public function test_el_contexto_incluye_estrenos_de_esta_semana_y_proximos(): void
+    public function test_el_contexto_incluye_estrenos_con_su_id_hasta_doce_meses(): void
     {
         config(['services.nim.key' => 'k', 'services.nim.url' => 'https://nim.example/v1', 'services.tmdb.key' => 'tmdb']);
         $dentro = now('Europe/Madrid')->addDays(3)->toDateString();
         $despues = now('Europe/Madrid')->addDays(30)->toDateString();
         $lejos = now('Europe/Madrid')->addDays(200)->toDateString();
+        $muyLejos = now('Europe/Madrid')->addDays(400)->toDateString();
         Http::fake([
             'api.themoviedb.org/*' => Http::response(['results' => [
-                ['title' => 'Estreno Semanal', 'release_date' => $dentro],
-                ['title' => 'Estreno Proximo', 'release_date' => $despues],
-                ['title' => 'Estreno Lejano', 'release_date' => $lejos],
+                ['id' => 11, 'title' => 'Estreno Semanal', 'release_date' => $dentro],
+                ['id' => 12, 'title' => 'Estreno Proximo', 'release_date' => $despues],
+                ['id' => 13, 'title' => 'Estreno Lejano', 'release_date' => $lejos],
+                ['id' => 14, 'title' => 'Estreno Muy Lejano', 'release_date' => $muyLejos],
             ]]),
             'nim.example/*' => Http::response(['choices' => [['message' => ['content' => 'ok']]]]),
         ]);
@@ -96,7 +98,7 @@ class AsistenteTest extends TestCase
             }
             $sistema = $p['messages'][0]['content'];
 
-            return str_contains($sistema, 'Estreno Semanal') && str_contains($sistema, 'Estreno Proximo') && ! str_contains($sistema, 'Estreno Lejano');
+            return str_contains($sistema, 'Estreno Semanal [11]') && str_contains($sistema, 'Estreno Proximo [12]') && str_contains($sistema, 'Estreno Lejano [13]') && ! str_contains($sistema, 'Estreno Muy Lejano');
         });
     }
 

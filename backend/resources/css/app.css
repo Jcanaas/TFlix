@@ -770,6 +770,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 .asistente-msg-ia { justify-self: start; background: var(--surface-2); color: var(--text); }
 .asistente-pensando { margin: 0; color: var(--text-3); font-size: var(--fs-sm); animation: asistente-latido 1.2s ease-in-out infinite; }
 @keyframes asistente-latido { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+.asistente-accion { display: inline-flex; align-items: center; gap: var(--sp-2); margin: var(--sp-1) 0; padding: var(--sp-1) var(--sp-3); border: solid thin var(--accent); border-radius: var(--r-full); background: none; color: var(--accent); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
+.asistente-accion .icono { width: var(--sp-4); height: var(--sp-4); }
+.asistente-accion:hover { background: var(--surface-3); }
 .asistente-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
 .asistente-formulario { display: flex; gap: var(--sp-2); padding: var(--sp-3); border-top: solid thin var(--line); }
 .asistente-formulario input { flex: 1 1 0; min-width: 0; padding: var(--sp-2) var(--sp-3); border: solid thin var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: inherit; font-size: var(--fs-sm); }

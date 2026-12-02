@@ -8,6 +8,28 @@ import { asistenteActivado } from './almacen.js';
 const almacen = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
 const SUGERENCIAS = ['¿Qué me recomiendas de ciencia ficción?', '¿Qué estrena esta semana?', '¿Qué hacen mis amigos?'];
 
+// Acciones que el asistente puede proponer: [[ficha:pelicula:ID|Título]] o [[ir:peliculas]]. Cualquier otra cosa se muestra como texto.
+const ACCION = /\[\[(?:ficha:(pelicula|serie):(\d{1,12})\|([^\]\n]{1,80})|ir:(peliculas|inicio))\]\]/g;
+function partirRespuesta(texto) {
+    const partes = [];
+    let ultimo = 0;
+    for (const m of texto.matchAll(ACCION)) {
+        if (m.index > ultimo) partes.push(texto.slice(ultimo, m.index));
+        partes.push(m[4] ? { tipo: 'ir', destino: m[4] } : { tipo: 'ficha', medio: m[1], id: m[2], titulo: m[3].trim() });
+        ultimo = m.index + m[0].length;
+    }
+    if (ultimo < texto.length) partes.push(texto.slice(ultimo));
+    return partes;
+}
+
+// Navega dentro de la app sin recargar: la raíz de catálogo escucha popstate.
+function irA(ruta) {
+    window.history.pushState({ interna: true }, '', ruta);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.scrollTo({ top: 0 });
+}
+const RUTA_IR = { peliculas: '/?vista=peliculas', inicio: '/' };
+
 export default function Asistente() {
     const { usuario, solicitar } = useCuenta();
     const [activo, setActivo] = useState(() => asistenteActivado(almacen));
@@ -63,7 +85,12 @@ export default function Asistente() {
                     <p>Pregúntame por películas, series o lo que estrenan esta semana.</p>
                     <div className="asistente-sugerencias">{SUGERENCIAS.map((idea) => <button key={idea} type="button" onClick={() => enviar(null, idea)}>{idea}</button>)}</div>
                 </div>}
-                {mensajes.map((mensaje, indice) => <p key={indice} className={`asistente-msg asistente-msg-${mensaje.rol === 'user' ? 'usuario' : 'ia'}`}>{mensaje.texto}</p>)}
+                {mensajes.map((mensaje, indice) => <p key={indice} className={`asistente-msg asistente-msg-${mensaje.rol === 'user' ? 'usuario' : 'ia'}`}>
+                    {mensaje.rol === 'user' ? mensaje.texto : partirRespuesta(mensaje.texto).map((parte, i) => typeof parte === 'string' ? <React.Fragment key={i}>{parte}</React.Fragment>
+                        : parte.tipo === 'ficha'
+                            ? <button key={i} type="button" className="asistente-accion" onClick={() => { setAbierto(false); irA(`/${parte.medio}/${parte.id}`); }}><Icono nombre="reproducir" /> {parte.titulo}</button>
+                            : <button key={i} type="button" className="asistente-accion" onClick={() => { setAbierto(false); irA(RUTA_IR[parte.destino]); }}>Ir a {parte.destino === 'peliculas' ? 'Películas' : 'Inicio'}</button>)}
+                </p>)}
                 {pensando && <p className="asistente-pensando" role="status">Pensando…</p>}
                 {error && <p className="asistente-error" role="alert">{error}</p>}
             </div>
