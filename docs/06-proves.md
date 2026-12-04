@@ -37,7 +37,7 @@ Las pruebas de PHP usan `Http::fake()` (sin red real) y una base de datos tempor
 | --- | --- |
 | Cuenta y comunidad | `ComunidadTest`, `PerfilesTest`, `TitulosComunidadTest`, `InteraccionesResenasTest`, `ListasColaborativasTest`, `NotificacionesTest`, `SalasTest`, `AdministracionTest` |
 | Catálogo y descubrimiento | `CatalogoTest`, `CatalogoAnimeTest`, `DescubrirCatalogoTest`, `DetalleCatalogoTest`, `FilasCatalogoTest`, `EstrenosSemanaTest`, `PorqueVisteTest`, `RecomendacionesTest`, `RecomendacionesPersonasTest` |
-| Fuentes y reproducción | `FuentesTest`, `BuscadorTorrentsTest`, `ReproduccionesTest`, `SubtitulosTest`, `SubtitulosStremioTest`, `AlmacenamientoTest`, `BsoTest` (bandas sonoras: obra → álbumes verificados o posibles (secuelas, sencillos y recopilaciones), validación, caché, filtrado, errores del servicio, enlaces de audio solo de Apple y búsqueda del audio oficial de cada pista en YouTube: duración, versiones, canal «- Topic», caché y clave sin exponer) |
+| Fuentes y reproducción | `FuentesTest`, `BuscadorTorrentsTest`, `ReproduccionesTest`, `SubtitulosTest`, `SubtitulosStremioTest`, `AlmacenamientoTest`, `BsoMinutosTest` (minuto de cada pista: lectura pública, permisos, una propuesta por persona, votos y borrado), `BsoTest` (bandas sonoras: obra → álbumes verificados o posibles (secuelas, sencillos y recopilaciones), validación, caché, filtrado, errores del servicio, enlaces de audio solo de Apple y búsqueda del audio oficial de cada pista en YouTube: duración, versiones, canal «- Topic», caché y clave sin exponer) |
 | Plataforma | `InicioTest`, `InstalableTest` (PWA), `SentryTest`, `ProxyConfiableTest`, `CacheConcurrenteTest`, `PaginaNoEncontradaTest` |
 
 Además de los tests automáticos hay páginas de **verificación visual** (`backend/tests/visual-*.html`) que se abren en Chromium con datos simulados para revisar estados difíciles de provocar (vacío, error, carga lenta, móvil y escritorio).
@@ -48,7 +48,7 @@ Además de los tests automáticos hay páginas de **verificación visual** (`bac
 
 | Suite | Resultado |
 | --- | --- |
-| PHPUnit | **333 pruebas, 3129 aserciones — todas correctas** |
+| PHPUnit | **347 pruebas, 3193 aserciones — todas correctas** |
 | Node (`node --test`) | **95 pruebas — todas correctas** |
 | Python (`unittest`) | Todos los módulos correctos |
 | Pint | Correcto |

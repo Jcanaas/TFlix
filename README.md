@@ -21,6 +21,7 @@
 - Comunidad: cuenta, reseñas con «me gusta» y comentarios, favoritos, listas (también compartidas), seguidores y amigos, avisos instantáneos y salas para ver con amigos con chat.
 - Roles: usuario, administrador y superadmin (moderación de reseñas, gestión de cuentas y película destacada del inicio).
 - **BSO:** busca la banda sonora de una película y escucha las pistas (cada pista entera con su audio oficial de YouTube; si no lo hay, fragmento de 30 s de Apple Music).
+- **Minuto de cada pista en la película**, propuesto por los usuarios y confirmado con votos.
 - Directorio de personas dentro de **Social**, con búsqueda y botón de seguir.
 - Instalable como aplicación (PWA) y adaptada al móvil.
 

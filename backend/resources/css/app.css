@@ -737,6 +737,23 @@ ul { margin: 0; padding: 0; list-style: none; }
 .bso-nombre small { overflow: hidden; color: var(--text-3); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .bso-nombre small:empty { display: none; }
 .bso-duracion { flex: none; color: var(--text-3); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.bso-pistas > li { display: grid; gap: var(--sp-1); }
+.bso-minuto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: 0 var(--sp-4) var(--sp-2) calc(var(--sp-8) + var(--sp-4) * 2); color: var(--text-2); font-size: var(--fs-xs); }
+.bso-minuto-valor { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--text); }
+.bso-minuto-valor .icono { width: var(--sp-3); height: var(--sp-3); color: var(--accent); }
+.bso-minuto-valor strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.bso-minuto-valor small { color: var(--text-3); font-size: var(--fs-xs); }
+.bso-minuto-vacio { color: var(--text-3); }
+.bso-votos { display: inline-flex; gap: var(--sp-1); }
+.bso-voto { padding: 0 var(--sp-2); border: solid thin var(--line); border-radius: var(--r-sm); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.bso-voto[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.bso-voto:hover { background: var(--surface-3); }
+.bso-minuto-enlace { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--fs-xs); cursor: pointer; text-decoration: underline; }
+.bso-minuto-form { display: flex; gap: var(--sp-2); width: 100%; }
+.bso-minuto-form input { width: calc(var(--sp-8) * 3); padding: var(--sp-1) var(--sp-3); border: solid thin var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: inherit; font-size: var(--fs-sm); }
+.bso-minuto-form input:focus-visible { outline: none; border-color: var(--accent); }
+.bso-minuto-form .boton { padding: var(--sp-1) var(--sp-4); font-size: var(--fs-xs); }
+.bso-minuto-error { width: 100%; margin: 0; color: var(--danger); }
 .bso-creditos { margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
 @media (min-width: 1000px) {
   .bso-cuerpo { grid-template-columns: minmax(0, 1fr) calc(var(--sp-8) * 13); }

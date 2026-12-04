@@ -38,6 +38,7 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | 24 | Pistas enteras de la BSO con su audio oficial de YouTube |
 | 25 | Mejorar la interfaz de la BSO |
 | 26 | Rehacer la BSO buscando primero la obra y verificando cada banda sonora |
+| 27 | Minuto de cada pista de la banda sonora en la película |
 
 ---
 
@@ -326,3 +327,14 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Prompt | «No me gusta mucho la solucion mira esto:» (con el informe de Jarvis pegado: buscar por obra, no por canción; separar fuentes de metadatos y de escucha; marcar «posible coincidencia»; no mezclar lanzamientos) |
 | Resultat | Se adoptó el recorrido buscar obra → elegir la obra → ver sus bandas sonoras → abrir un álbum. La obra sale de TMDB (con año y compositores) y un álbum se marca **verificado** solo si nombra la obra, lo firma uno de sus compositores y se publicó junto al estreno; si no, «posible coincidencia». Con «Dune» se separan la película de 2021 y su secuela. Si una fuente falla se avisa. **Decisión:** no se creó catálogo propio en base de datos (haría falta cambiar el esquema); queda como mejora. La búsqueda por compositor o pista solo funciona por texto, sin verificar. |
 | Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |
+
+### 27. Minuto de cada pista de la banda sonora en la película
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-12-04 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Saber en qué minuto de la película suena cada pista (lo único que quedaba pendiente de la BSO) |
+| Prompt | «Me interesa solo la 11» (sobre la propuesta: minuto de cada pista con aportaciones de usuarios y catálogo propio de bandas sonoras) |
+| Resultat | No existe una fuente pública fiable de ese dato, así que se hizo colaborativo: cualquier usuario propone o corrige el minuto de una pista, otros lo confirman o rechazan con votos y se muestra el más votado. Pedí permiso antes de tocar el esquema; se autorizaron solo las tablas `bso_minutos` y `bso_minuto_votos` (el catálogo propio de bandas sonoras quedó fuera). **Funcionó** en local con tests de permisos, votos, duplicados y borrado; el valor depende de que haya aportaciones. |
+| Commit / PR | [PR #9](https://github.com/Jcanaas/TFlix/pull/9) |

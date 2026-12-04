@@ -42,6 +42,8 @@ erDiagram
     USERS ||--o{ COMENTARIOS : escribe
     USERS ||--o{ ME_GUSTA : da
     USERS ||--o{ NOTIFICACIONES : recibe
+    USERS ||--o{ BSO_MINUTOS : propone
+    BSO_MINUTOS ||--o{ BSO_MINUTO_VOTOS : recibe
     USERS ||--o{ SEGUIMIENTOS : "sigue / es seguido"
     USERS ||--o{ LISTA_COLABORADORES : "es invitado"
     LISTAS ||--o{ LISTA_ELEMENTOS : contiene
@@ -129,6 +131,19 @@ erDiagram
         string clave
         timestamp leida_at
     }
+    BSO_MINUTOS {
+        bigint id PK
+        bigint user_id FK
+        string obra "tmdb-pelicula-ID"
+        bigint album_id "Apple Music"
+        string pista
+        int segundos
+    }
+    BSO_MINUTO_VOTOS {
+        bigint minuto_id PK,FK
+        bigint user_id PK,FK
+        tinyint valor "1 o -1"
+    }
     AJUSTES_SITIO {
         string clave PK
         text valor "JSON: película destacada"
@@ -165,6 +180,8 @@ La API es JSON y comparte la sesión de Laravel (cookie + token CSRF: `GET /comu
 | `GET /catalogo/bso/obra/{tipo}/{id}` | Obra de TMDB (película o serie) con sus álbumes: `verificada` si nombra la obra, lo firma un compositor acreditado y es del año del estreno (±1); si no, «posible coincidencia». Distingue música original de recopilaciones de canciones. Caché 6 h |
 | `GET /catalogo/bso?q=` | Álbumes de bandas sonoras por texto, sin verificar (iTunes Search; caché 6 h) |
 | `GET /catalogo/bso/pista?nombre=&artista=&album=&duracion_ms=` | Audio oficial de YouTube de **una** pista: solo se acepta un vídeo incrustable cuyo título nombra la pista y cuya duración coincide (±3 s), sin remixes ni versiones. Clave en el servidor; caché 30 días (1 día si no hay) |
+| `GET /comunidad/bso/minutos?obra=&album=` | Propuestas de minuto de un álbum, por pista y ordenadas por puntos (pública) |
+| `POST /comunidad/bso/minutos` · `PUT/DELETE …/{id}/voto` · `DELETE …/{id}` (con sesión) | Proponer o corregir un minuto, votarlo (+1/-1) y quitarlo (autor o administrador) |
 | `GET /catalogo/bso/{id}` | Pistas de un álbum con duración y fragmento de 30 s |
 
 ### Reproducción (`routes/web.php`)
