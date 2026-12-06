@@ -14,7 +14,8 @@ case ${1:-arrancar} in
     printf '%s' "$secreto" | grep -Eq '^[a-f0-9]{64,128}$' || { echo 'TFLIX_STREAM_SECRET debe tener de 64 a 128 caracteres hexadecimales minúsculas.' >&2; exit 1; }
     trackers=$(sed -n 's/^TFLIX_STREAM_TRACKERS=//p' "$entorno" | tail -n 1)
     if [ -n "$trackers" ]; then
-      printf '%s' "$trackers" | tr ',' '\n' | tr -d ' ' | grep -v '^$' | grep -Pqv '^(?=.{1,253}$)[a-z0-9-]+(?:\.[a-z0-9-]+)+$' && { echo 'TFLIX_STREAM_TRACKERS solo admite nombres DNS separados por comas.' >&2; exit 1; }
+      invalidos=$(printf '%s' "$trackers" | tr ',' '\n' | tr -d ' ' | awk 'NF && (length($0) > 253 || $0 !~ /^[a-z0-9-]+(\.[a-z0-9-]+)+$/) { print; exit }')
+      [ -z "$invalidos" ] || { echo 'TFLIX_STREAM_TRACKERS solo admite nombres DNS separados por comas.' >&2; exit 1; }
     fi
     dns=$(sed -n 's/^DNS_PERMITIDO=//p' "$entorno" | tail -n 1)
     [ -n "$dns" ] || dns=1.1.1.1,9.9.9.9

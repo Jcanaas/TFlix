@@ -52,7 +52,9 @@ pid_en_marcha() {
 }
 
 limpiar_pid() {
-  [ -f "$1" ] && rm -f "$1"
+  if [ -f "$1" ]; then
+    rm -f "$1"
+  fi
 }
 
 parar_proceso() {

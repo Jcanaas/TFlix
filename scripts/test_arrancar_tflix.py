@@ -8,6 +8,26 @@ import unittest
 
 
 class PruebasArranqueLocal(unittest.TestCase):
+    def test_parar_proceso_admite_pid_inexistente(self):
+        for nombre in ("arrancar_tflix.sh", "arrancar_tflix_mac.sh"):
+            with self.subTest(lanzador=nombre), tempfile.TemporaryDirectory() as directorio:
+                guion = (Path(__file__).parent / nombre).read_text()
+                inicio = guion.index("pid_en_marcha() {")
+                fin = guion.index("estado() {")
+                resultado = subprocess.run(
+                    [
+                        "sh",
+                        "-eu",
+                        "-c",
+                        guion[inicio:fin] + '\nparar_proceso "$1"',
+                        "sh",
+                        str(Path(directorio) / "inexistente.pid"),
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(resultado.returncode, 0, resultado.stderr)
+
     def test_migraciones_no_dependen_de_postgresql(self):
         guion = (Path(__file__).parent / "arrancar_tflix.sh").read_text()
         bloque = guion.split('  mkdir -p "$run_dir"', 1)[1].split(
