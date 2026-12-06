@@ -1,10 +1,32 @@
 """Pruebas de preparación del entorno sin credenciales reales."""
 
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
 from scripts.preparar_entorno_motor import preparar
+
+
+class ValidarTrackersTest(unittest.TestCase):
+    def test_validacion_portable_acepta_dns_y_rechaza_valores_invalidos(self):
+        guion = (Path(__file__).parent / "arrancar_motor.sh").read_text()
+        inicio = guion.index('    if [ -n "$trackers" ]; then')
+        fin = guion.index("\n    dns=", inicio)
+        bloque = guion[inicio:fin]
+
+        for trackers, codigo_esperado in (
+            ("tracker.example,secure.example", 0),
+            ("tracker.example,bad:tracker", 1),
+            ("a" * 250 + ".example", 1),
+        ):
+            with self.subTest(trackers=trackers):
+                resultado = subprocess.run(
+                    ["sh", "-eu", "-c", f'trackers=$1\n{bloque}', "sh", trackers],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(resultado.returncode, codigo_esperado, resultado.stderr)
 
 
 class PrepararEntornoTest(unittest.TestCase):

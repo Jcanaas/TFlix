@@ -761,3 +761,39 @@ test('cada tipo de aviso tiene una acción clara en el toast', () => {
     assert.deepEqual(['seguidor', 'resena', 'recomendacion', 'invitacion', 'sala', 'otro'].map(a.etiquetaAccionAviso),
         ['Ver perfil', 'Ver título', 'Ver título', 'Ver invitación', 'Unirme a la sala', 'Abrir']);
 });
+
+test('elegirAleatorias elige hasta cinco, sin duplicados, y prefiere las que no salieron la vez anterior', () => {
+    const items = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, tipo: 'pelicula', titulo: `P${i + 1}` }));
+    const cero = () => 0;
+    const primera = a.elegirAleatorias(items, [], 5, cero);
+    assert.deepEqual(primera.map((x) => x.id), [1, 2, 3, 4, 5]);
+    const segunda = a.elegirAleatorias(items, primera.map(a.claveItem), 5, cero);
+    assert.deepEqual(segunda.map((x) => x.id), [6, 7, 8, 1, 2], 'primero las nuevas y, si faltan, repite las anteriores');
+    assert.equal(new Set(segunda.map(a.claveItem)).size, 5);
+});
+
+test('elegirAleatorias con pocas películas devuelve las que haya y con la lista vacía, ninguna', () => {
+    const dos = [{ id: 1, tipo: 'pelicula' }, { id: 2, tipo: 'pelicula' }];
+    assert.equal(a.elegirAleatorias(dos, [], 5).length, 2);
+    assert.deepEqual(a.elegirAleatorias([], [], 5), []);
+});
+
+test('el silencio alterna sin perder el volumen y recupera el sonido si estaba a cero', () => {
+    assert.deepEqual(a.alternarSilencioVideo({ volumen: 0.6, silenciado: false }), { volumen: 0.6, silenciado: true });
+    assert.deepEqual(a.alternarSilencioVideo({ volumen: 0.6, silenciado: true }), { volumen: 0.6, silenciado: false });
+    assert.deepEqual(a.alternarSilencioVideo({ volumen: 0, silenciado: false }), { volumen: 1, silenciado: false }, 'con el volumen a cero, pulsar silencio sube a 1');
+    assert.deepEqual(a.alternarSilencioVideo({ volumen: 0, silenciado: true }), { volumen: 1, silenciado: false });
+});
+
+test('ajustar el volumen lo acota entre 0 y 1, quita el silencio al subirlo y lo mantiene al llegar a 0', () => {
+    assert.deepEqual(a.ajustarVolumenVideo({ volumen: 0.5, silenciado: true }, 0.3), { volumen: 0.3, silenciado: false });
+    assert.deepEqual(a.ajustarVolumenVideo({ volumen: 0.5, silenciado: false }, 2), { volumen: 1, silenciado: false });
+    assert.deepEqual(a.ajustarVolumenVideo({ volumen: 0.5, silenciado: false }, -1), { volumen: 0, silenciado: false });
+    assert.deepEqual(a.ajustarVolumenVideo({ volumen: 0.5, silenciado: true }, 0), { volumen: 0, silenciado: true });
+    assert.deepEqual(a.ajustarVolumenVideo({ volumen: 0.5, silenciado: false }, Number.NaN), { volumen: 0.5, silenciado: false });
+});
+
+test('el volumen audible es cero con el silencio puesto y el volumen en caso contrario', () => {
+    assert.equal(a.volumenAudible({ volumen: 0.7, silenciado: true }), 0);
+    assert.equal(a.volumenAudible({ volumen: 0.7, silenciado: false }), 0.7);
+});

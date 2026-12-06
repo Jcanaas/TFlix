@@ -373,14 +373,14 @@ export function BotonPerfil({ irAMiLista, irAAjustes }) {
 
     return <div className="perfil" ref={marco}>
         <button type="button" className="perfil-boton" onClick={() => setAbierto(!abierto)} aria-haspopup="menu" aria-expanded={abierto} aria-label={`Cuenta de ${usuario.name}`}><Avatar usuario={usuario} /></button>
-        {abierto && <div className="perfil-menu" role="menu">
+        <div className={`perfil-menu${abierto ? ' perfil-menu-abierto' : ''}`} role="menu" aria-hidden={!abierto} inert={!abierto}>
             <p className="perfil-nombre"><strong>{usuario.name}</strong><span>{usuario.email}</span></p>
             <button type="button" role="menuitem" onClick={() => { setAbierto(false); navegar(`/perfil/${usuario.id}`); }}><Icono nombre="perfil" /> Mi perfil</button>
             <button type="button" role="menuitem" onClick={() => { setAbierto(false); irAMiLista?.(); }}><Icono nombre="check" /> Mi lista</button>
             <button type="button" role="menuitem" onClick={() => { setAbierto(false); irAAjustes?.(); }}><Icono nombre="ajustes" /> Ajustes</button>
             {usuario.puede_administrar && <button type="button" role="menuitem" onClick={() => { setAbierto(false); setAlmacenamiento(true); }}><Icono nombre="info" /> Almacenamiento</button>}
             <button type="button" role="menuitem" onClick={() => { setAbierto(false); salir().catch(() => {}); }}><Icono nombre="salir" /> Cerrar sesión</button>
-        </div>}
+        </div>
         {almacenamiento && <VentanaAlmacenamiento cerrar={() => setAlmacenamiento(false)} />}
     </div>;
 }
