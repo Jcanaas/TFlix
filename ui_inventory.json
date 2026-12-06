@@ -108,7 +108,7 @@
     {
       "nombre": "Controles del reproductor",
       "archivo": "backend/resources/js/catalogo.jsx",
-      "descripcion": "Barra propia (reproducir, tiempo real/total, posición con lo cargado, siguiente episodio, audio y subtítulos, silencio, pantalla completa); en pantalla completa se superpone y se oculta sola"
+      "descripcion": "Barra propia (reproducir, tiempo real/total, posición con lo cargado, siguiente episodio, audio y subtítulos, silencio con volumen vertical al pasar el ratón o enfocar con teclado, pantalla completa); en pantalla completa se superpone y se oculta sola"
     },
     {
       "nombre": "Panel Audio y subtítulos",

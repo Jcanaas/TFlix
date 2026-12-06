@@ -201,6 +201,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 .controles-propios { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--bg); color: var(--text); font-size: var(--fs-sm); }
 .controles-propios button { display: grid; place-items: center; min-width: calc(var(--sp-8) * 1.1); padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; cursor: pointer; }
 .controles-propios button:hover { background: var(--surface-3); }
+.control-volumen { position: relative; flex: none; }
+.control-volumen-panel { position: absolute; bottom: 100%; left: 50%; z-index: 4; display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-2); border: solid thin var(--line); border-radius: var(--r); background: var(--surface-1); color: var(--text); opacity: 0; pointer-events: none; transform: translateX(-50%); transition: opacity .2s; }
+.control-volumen:hover .control-volumen-panel, .control-volumen:focus-within .control-volumen-panel { opacity: 1; pointer-events: auto; }
+.control-volumen-panel input { width: var(--sp-3); height: calc(var(--sp-8) * 3); margin: 0; accent-color: var(--accent); direction: rtl; writing-mode: vertical-lr; }
+.control-volumen-panel output { font-size: var(--fs-xs); white-space: nowrap; }
 .controles-velocidad { padding: var(--sp-1) var(--sp-2); border: solid thin var(--line); border-radius: var(--r-sm); background: var(--surface-1); color: var(--text); font: inherit; cursor: pointer; }
 .miniatura-barra { position: absolute; bottom: calc(100% + var(--sp-2)); display: grid; justify-items: center; gap: var(--sp-1); transform: translateX(-50%); pointer-events: none; z-index: 2; }
 .miniatura-imagen { display: block; border: solid thin var(--line); border-radius: var(--r-sm); background-color: var(--bg); background-repeat: no-repeat; }

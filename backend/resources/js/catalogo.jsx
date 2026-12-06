@@ -140,6 +140,7 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
     // nativos solo conocen lo ya recibido («0:34 / 0:35»). Aquí la duración sale de ffprobe y la posición del origen medido.
     const [pausado, setPausado] = useState(false);
     const [silenciado, setSilenciado] = useState(false);
+    const [volumen, setVolumen] = useState(1);
     const [cargadoHasta, setCargadoHasta] = useState(0);
     const [duracionNativa, setDuracionNativa] = useState(null);   // en reproducción directa el navegador sí sabe la duración
     const [panel, setPanel] = useState(false);                    // panel «Audio y subtítulos»
@@ -617,7 +618,22 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
         setCargadoHasta(origen + fin);
     };
     const alternarPausa = () => { const v = videoRef.current; if (v) Promise.resolve(v.paused ? v.play() : v.pause()).catch(() => {}); };
-    const alternarSilencio = () => { const v = videoRef.current; if (v) v.muted = !v.muted; };
+    const alternarSilencio = () => {
+        const v = videoRef.current;
+        if (!v) return;
+        if (v.muted || v.volume === 0) {
+            if (v.volume === 0) v.volume = 1;
+            v.muted = false;
+        } else {
+            v.muted = true;
+        }
+    };
+    const cambiarVolumen = (evento) => {
+        const v = videoRef.current;
+        if (!v) return;
+        v.volume = Number(evento.target.value);
+        if (v.volume > 0 && v.muted) v.muted = false;
+    };
     const mostrarControles = () => {
         setActivo(true);
         clearTimeout(relojControles.current);
@@ -684,7 +700,7 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
                 {estado.videos.map((video) => <option key={video.indice} value={video.indice}>Vídeo {video.indice} · {video.tipo} · {video.tamano} bytes</option>)}
             </select>
         </label>}
-        {videoListo && <div className={`reproductor con-controles-propios${enPantalla ? ' en-pantalla' : ''}${!activo && !pausado && !panel ? ' inactivo' : ''}`} ref={marcoRef} onMouseMove={mostrarControles} onTouchStart={mostrarControles}><video ref={videoRef} autoPlay onClick={() => { if (panel) setPanel(false); else alternarPausa(); }} onDurationChange={(evento) => { if (!compatible && Number.isFinite(evento.currentTarget.duration)) setDuracionNativa(evento.currentTarget.duration); }} src={compatible ? (compatible.listo ? `${rutaVideo}/compatible?inicio=${compatible.base}&audio=${compatible.audio ?? 0}${compatible.sub !== undefined ? `&sub=${compatible.sub}` : ''}` : undefined) : (estado.videoUrl || rutaVideo)} onLoadedMetadata={(evento) => { const v = evento.currentTarget; v.playbackRate = velocidad; if (!compatible && inicio > 0 && v.duration > inicio + 15) v.currentTime = inicio; }} onTimeUpdate={alAvanzar} onProgress={(evento) => { aplicarSaltoPendiente(evento.currentTarget); actualizarCargado(evento.currentTarget); }} onPlay={() => setPausado(false)} onVolumeChange={(evento) => setSilenciado(evento.currentTarget.muted)} onLoadStart={() => setEstadoVideo('esperando')} onWaiting={() => setEstadoVideo('esperando')} onPlaying={() => setEstadoVideo('reproduciendo')} onPause={() => { setEstadoVideo(''); setPausado(true); }} onEnded={alTerminar} onError={(evento) => {
+        {videoListo && <div className={`reproductor con-controles-propios${enPantalla ? ' en-pantalla' : ''}${!activo && !pausado && !panel ? ' inactivo' : ''}`} ref={marcoRef} onMouseMove={mostrarControles} onTouchStart={mostrarControles}><video ref={videoRef} autoPlay onClick={() => { if (panel) setPanel(false); else alternarPausa(); }} onDurationChange={(evento) => { if (!compatible && Number.isFinite(evento.currentTarget.duration)) setDuracionNativa(evento.currentTarget.duration); }} src={compatible ? (compatible.listo ? `${rutaVideo}/compatible?inicio=${compatible.base}&audio=${compatible.audio ?? 0}${compatible.sub !== undefined ? `&sub=${compatible.sub}` : ''}` : undefined) : (estado.videoUrl || rutaVideo)} onLoadedMetadata={(evento) => { const v = evento.currentTarget; v.playbackRate = velocidad; if (!compatible && inicio > 0 && v.duration > inicio + 15) v.currentTime = inicio; }} onTimeUpdate={alAvanzar} onProgress={(evento) => { aplicarSaltoPendiente(evento.currentTarget); actualizarCargado(evento.currentTarget); }} onPlay={() => setPausado(false)} onVolumeChange={(evento) => { setSilenciado(evento.currentTarget.muted || evento.currentTarget.volume === 0); setVolumen(evento.currentTarget.volume); }} onLoadStart={() => setEstadoVideo('esperando')} onWaiting={() => setEstadoVideo('esperando')} onPlaying={() => setEstadoVideo('reproduciendo')} onPause={() => { setEstadoVideo(''); setPausado(true); }} onEnded={alTerminar} onError={(evento) => {
                 if (!compatible) { pedirConversion(tiempoReal(evento.currentTarget)); return; }   // vídeo o audio no decodificable: se convierte
                 setEstadoVideo(''); setEstado((actual) => ({ ...actual, error: compatible ? 'No se pudo convertir el audio de este vídeo. Prueba otra fuente.' : 'No se pudo reproducir este vídeo en el navegador.' })); }}>Tu navegador no permite reproducir vídeo.</video>
             {estadoVideo === 'esperando' && <p className="reproductor-espera" role="status">{compatible && !compatible.listo ? 'Preparando el vídeo convertido…' : 'Esperando datos del torrent…'}</p>}
@@ -734,7 +750,14 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
                 </select>
                 {siguiente && <button type="button" onClick={siguiente.ir} aria-label="Siguiente episodio" title="Siguiente episodio"><Icono nombre="siguiente" /></button>}
                 <button type="button" onClick={() => setPanel((abierto) => !abierto)} aria-label="Audio y subtítulos" aria-expanded={panel} title="Audio y subtítulos (C)" className={subExterno || subElegido !== null || compatible?.sub !== undefined ? 'con-subtitulos' : ''}><Icono nombre="subtitulos" /></button>
-                <button type="button" onClick={alternarSilencio} aria-label={silenciado ? 'Activar el sonido' : 'Silenciar'}><Icono nombre={silenciado ? 'silencio' : 'volumen'} /></button>
+                <div className="control-volumen">
+                    <div className="control-volumen-panel">
+                        <input type="range" min="0" max="1" step="0.01" value={volumen} onChange={cambiarVolumen} aria-label="Volumen"
+                            aria-valuetext={`${Math.round(volumen * 100)} %`} />
+                        <output>{Math.round(volumen * 100)} %</output>
+                    </div>
+                    <button type="button" onClick={alternarSilencio} aria-label={silenciado ? 'Activar el sonido' : 'Silenciar'}><Icono nombre={silenciado ? 'silencio' : 'volumen'} /></button>
+                </div>
                 <button type="button" onClick={alternarPantalla} aria-label={enPantalla ? 'Salir de pantalla completa' : 'Pantalla completa'}><Icono nombre={enPantalla ? 'salirPantalla' : 'pantalla'} /></button>
             </div>
             {ventana && cuenta === null && <div className="siguiente-aviso saltar-aviso">
