@@ -18,7 +18,6 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | :--- | :--- |
 | 📅 **Fecha** | La de los commits asociados; las conversaciones con Jarvis no guardan marca de tiempo. |
 | ✍️ **Autor** | Todas las entradas están escritas desde la cuenta de GitHub **Jcanaas**. `[COMPLETAR: añadir las entradas del compañero/a de la pareja, con su autoría.]` |
-| 💬 **Prompts** | Cada petición está **redactada de forma profesional** a partir de lo pedido realmente a la IA durante el desarrollo. Se omiten credenciales y direcciones privadas: la IA nunca recibió contraseñas ni claves de API. |
 | 🧪 **Resultado** | Se cuenta con sinceridad qué funcionó, qué falló y qué se tuvo que corregir. Cada entrada lleva una insignia: Funcionó (verde), Parcial o con fallos iniciales (ámbar). |
 | 🛠️ **Herramientas** | 🤖 *Jarvis*: agente del IDE. ✨ *Claude Code*: Claude Sonnet 5.5 en el terminal y la aplicación de escritorio. |
 
@@ -491,6 +490,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Prompt | Revisa la PR de mi compañero y apruébala. Aplica las correcciones necesarias en una rama aparte, añade los tests que falten y fusiona cuando yo lo apruebe. |
 | Resultat | **Funcionó.** La PR #10 (volumen del reproductor, sección «¿No sabes qué ver?», animaciones del perfil y script para Mac) se revisó con `comprobar.py` en su rama (en verde), sin conflictos con mis ramas y sin secretos, y se aprobó. En una rama nueva se corrigió: quitar `.vscode/settings.json`, registrar los componentes nuevos en `ui_inventory.json`, eliminar la espera artificial de 1,4 s de las películas aleatorias, hacer que el script de Mac (idéntico al principal) delegue en él y añadir los tests que faltaban (lógica del volumen y de las aleatorias en funciones puras y test del inventario). Pendiente de mi aprobación para fusionar. |
 | Commit / PR | [PR #10](https://github.com/Jcanaas/TFlix/pull/10) (aprobada) · [PR #11](https://github.com/Jcanaas/TFlix/pull/11) · [PR #12](https://github.com/Jcanaas/TFlix/pull/12) · [`fc40756`](https://github.com/Jcanaas/TFlix/commit/fc40756) · [`752a662`](https://github.com/Jcanaas/TFlix/commit/752a662) · [`2d3d47f`](https://github.com/Jcanaas/TFlix/commit/2d3d47f) |
+
+<sub>Los prompts están redactados de forma profesional a partir de las peticiones reales hechas a la IA; se omiten credenciales y direcciones privadas.</sub>
 
 ---
 
