@@ -1,48 +1,71 @@
-# Registro de uso de IA
+<div align="center">
+
+![Registro de IA](https://img.shields.io/badge/TFlix-registro_de_IA-20DF80?style=for-the-badge&labelColor=141514)
+![Entradas](https://img.shields.io/badge/entradas-33-1B1D1C?style=flat-square&labelColor=20DF80)
+![Herramientas](https://img.shields.io/badge/herramientas-Jarvis_y_Claude_Code-1B1D1C?style=flat-square&labelColor=20DF80)
+
+**Qué se pidió a la IA, qué respondió y en qué commit quedó**
+
+</div>
+
+---
 
 Registro vivo de los prompts significativos usados durante el proyecto (mínimo 15 por pareja). Cada entrada indica fecha, autor, herramienta, objetivo, prompt, resultado y el commit o PR asociado.
 
-**Notas de lectura**
+## 🧭 Cómo leerlo
 
-- **Fecha:** la de los commits asociados; las conversaciones con Jarvis no guardan marca de tiempo.
-- **Autor:** todas las entradas están escritas desde la cuenta de GitHub **Jcanaas**. [COMPLETAR: añadir las entradas del compañero/a de la pareja, con su autoría.]
-- **Prompts:** se transcriben tal como se escribieron (con sus erratas). Se omiten las credenciales y las direcciones privadas: la IA nunca recibió contraseñas ni claves de API.
-- **Resultado:** se indica con sinceridad qué funcionó, qué falló y qué se tuvo que corregir.
-- **Herramientas:** *Jarvis* es el agente integrado en el IDE; *Claude Code* es Claude Sonnet 5.5 en el terminal/aplicación de escritorio.
+| | |
+| :--- | :--- |
+| 📅 **Fecha** | La de los commits asociados; las conversaciones con Jarvis no guardan marca de tiempo. |
+| ✍️ **Autor** | Todas las entradas están escritas desde la cuenta de GitHub **Jcanaas**. `[COMPLETAR: añadir las entradas del compañero/a de la pareja, con su autoría.]` |
+| 💬 **Prompts** | Se transcriben **tal como se escribieron, con sus erratas**: es el registro de lo que realmente se pidió y no se reescribe. Se omiten credenciales y direcciones privadas: la IA nunca recibió contraseñas ni claves de API. |
+| 🧪 **Resultado** | Se cuenta con sinceridad qué funcionó, qué falló y qué se tuvo que corregir. Cada entrada lleva una insignia: Funcionó (verde), Parcial o con fallos iniciales (ámbar). |
+| 🛠️ **Herramientas** | 🤖 *Jarvis*: agente del IDE. ✨ *Claude Code*: Claude Sonnet 5.5 en el terminal y la aplicación de escritorio. |
 
-| # | Entradas |
-|---|---|
-| 1 | Subir el proyecto a GitHub por primera vez |
-| 2 | Organizar el historial en ramas por fase con muchos commits pequeños |
-| 3 | Poder arrancar todos los servicios desde el IDE |
-| 4 | Sustituir los proveedores privados por Torrentio y un buscador propio |
-| 5 | Arreglar el error al pulsar «Ver» en una fuente |
-| 6 | Que el vídeo suene |
-| 7 | Planificar la implementación de todo el backlog de ideas |
-| 8 | Fila «Porque viste…» y estrenos de la semana (tareas 8 y 9) |
-| 9 | Comprobar que las salas con amigos funcionan en dos navegadores |
-| 10 | Continuar el plan del backlog a partir de la tarea 9 |
-| 11 | Roles y moderación con superadmin |
-| 12 | Rediseñar las salas con estilo Twitch |
-| 13 | Avisos instantáneos (toasts) para solicitudes e invitaciones |
-| 14 | Desplegar TFlix en un servidor Debian 12 con dominio y HTTPS |
-| 15 | Que el servidor conviva con Caddy y automatizar el acceso |
-| 16 | Migrar los datos locales al servidor |
-| 17 | Arreglar el botón de quitar de las listas del perfil |
-| 18 | Mejorar la resolución de los tráilers |
-| 19 | Quitar el límite de vídeos simultáneos |
-| 20 | Generar la documentación y el registro de IA de la entrega |
-| 21 | Hacer la aplicación usable en el móvil |
-| 22 | Pantalla con todos los usuarios de la app |
-| 23 | Nueva función BSO: buscar bandas sonoras y escuchar sus pistas |
-| 24 | Pistas enteras de la BSO con su audio oficial de YouTube |
-| 25 | Mejorar la interfaz de la BSO |
-| 26 | Rehacer la BSO buscando primero la obra y verificando cada banda sonora |
-| 27 | Minuto de cada pista de la banda sonora en la película |
+## 📋 Índice
+
+| # | Fecha | Herramienta | Entrada |
+| :-: | :--- | :-: | :--- |
+
+| 1 | 2026-11-10 | 🤖 | [Subir el proyecto a GitHub por primera vez](#1-subir-el-proyecto-a-github-por-primera-vez) |
+| 2 | 2026-11-10 | 🤖 | [Organizar el historial en ramas por fase con muchos commits pequeños](#2-organizar-el-historial-en-ramas-por-fase-con-muchos-commits-pequeños) |
+| 3 | 2026-11-10 | 🤖 | [Poder arrancar todos los servicios desde el IDE](#3-poder-arrancar-todos-los-servicios-desde-el-ide) |
+| 4 | 2026-11-24 | 🤖 | [Sustituir los proveedores privados por Torrentio y un buscador propio](#4-sustituir-los-proveedores-privados-por-torrentio-y-un-buscador-propio) |
+| 5 | 2026-11-24 | 🤖 | [Arreglar el error al pulsar «Ver» en una fuente](#5-arreglar-el-error-al-pulsar-ver-en-una-fuente) |
+| 6 | 2026-11-24 | 🤖 | [Que el vídeo suene](#6-que-el-vídeo-suene) |
+| 7 | 2026-11-24 | 🤖 | [Planificar la implementación de todo el backlog de ideas](#7-planificar-la-implementación-de-todo-el-backlog-de-ideas) |
+| 8 | 2026-11-24 | 🤖 | [Fila «Porque viste…» y estrenos de la semana (tareas 8 y 9)](#8-fila-porque-viste-y-estrenos-de-la-semana-tareas-8-y-9) |
+| 9 | 2026-11-24 | 🤖 | [Comprobar que las salas con amigos funcionan en dos navegadores](#9-comprobar-que-las-salas-con-amigos-funcionan-en-dos-navegadores) |
+| 10 | 2026-11-24 | ✨ | [Continuar el plan del backlog a partir de la tarea 9](#10-continuar-el-plan-del-backlog-a-partir-de-la-tarea-9) |
+| 11 | 2026-11-24 | ✨ | [Roles y moderación con superadmin](#11-roles-y-moderación-con-superadmin) |
+| 12 | 2026-11-24 | ✨ | [Rediseñar las salas con estilo Twitch](#12-rediseñar-las-salas-con-estilo-twitch) |
+| 13 | 2026-11-26 | ✨ | [Avisos instantáneos (toasts) para solicitudes e invitaciones](#13-avisos-instantáneos-toasts-para-solicitudes-e-invitaciones) |
+| 14 | 2026-11-26 | ✨ | [Desplegar TFlix en un servidor Debian 12 con dominio y HTTPS](#14-desplegar-tflix-en-un-servidor-debian-12-con-dominio-y-https) |
+| 15 | 2026-11-26 | ✨ | [Que el servidor conviva con Caddy y automatizar el acceso](#15-que-el-servidor-conviva-con-caddy-y-automatizar-el-acceso) |
+| 16 | 2026-11-26 | ✨ | [Migrar los datos locales al servidor](#16-migrar-los-datos-locales-al-servidor) |
+| 17 | 2026-11-26 | ✨ | [Arreglar el botón de quitar de las listas del perfil](#17-arreglar-el-botón-de-quitar-de-las-listas-del-perfil) |
+| 18 | 2026-11-26 | ✨ | [Mejorar la resolución de los tráilers](#18-mejorar-la-resolución-de-los-tráilers) |
+| 19 | 2026-11-30 | ✨ | [Quitar el límite de vídeos simultáneos](#19-quitar-el-límite-de-vídeos-simultáneos) |
+| 20 | 2026-11-30 | ✨ | [Generar la documentación y el registro de IA de la entrega](#20-generar-la-documentación-y-el-registro-de-ia-de-la-entrega) |
+| 21 | 2026-11-30 | ✨ | [Hacer la aplicación usable en el móvil](#21-hacer-la-aplicación-usable-en-el-móvil) |
+| 22 | 2026-11-30 | ✨ | [Pantalla con todos los usuarios de la app](#22-pantalla-con-todos-los-usuarios-de-la-app) |
+| 23 | 2026-11-30 | ✨ | [Nueva función BSO: buscar bandas sonoras y escuchar sus pistas](#23-nueva-función-bso-buscar-bandas-sonoras-y-escuchar-sus-pistas) |
+| 24 | 2026-11-30 | ✨ | [Pistas enteras de la BSO con su audio oficial de YouTube](#24-pistas-enteras-de-la-bso-con-su-audio-oficial-de-youtube) |
+| 25 | 2026-11-30 | ✨ | [Mejorar la interfaz de la BSO](#25-mejorar-la-interfaz-de-la-bso) |
+| 26 | 2026-11-30 | 🤖 | [Rehacer la BSO buscando primero la obra y verificando cada banda sonora](#26-rehacer-la-bso-buscando-primero-la-obra-y-verificando-cada-banda-sonora) |
+| 27 | 2026-12-04 | ✨ | [Minuto de cada pista de la banda sonora en la película](#27-minuto-de-cada-pista-de-la-banda-sonora-en-la-película) |
+| 28 | 2026-12-01 | ✨ | [Hover de las tarjetas de película con ficha horizontal y tráiler](#28-hover-de-las-tarjetas-de-película-con-ficha-horizontal-y-tráiler) |
+| 29 | 2026-12-02 | ✨ | [Asistente flotante con NVIDIA NIM](#29-asistente-flotante-con-nvidia-nim) |
+| 30 | 2026-12-03 | ✨ | [El robot sonriente del botón del asistente](#30-el-robot-sonriente-del-botón-del-asistente) |
+| 31 | 2026-12-03 | ✨ | [El panel del asistente quedaba tapado por el contenido](#31-el-panel-del-asistente-quedaba-tapado-por-el-contenido) |
+| 32 | 2026-12-02 | ✨ | [Documentar el proceso con IA y el despliegue](#32-documentar-el-proceso-con-ia-y-el-despliegue) |
+| 33 | 2026-12-06 | ✨ | [Revisar la PR de mi compañero y corregirla en una rama aparte](#33-revisar-la-pr-de-mi-compañero-y-corregirla-en-una-rama-aparte) |
 
 ---
 
 ### 1. Subir el proyecto a GitHub por primera vez
+
+![Con fallos iniciales](https://img.shields.io/badge/Con%20fallos%20iniciales-F5C542?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-10 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -55,6 +78,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 2. Organizar el historial en ramas por fase con muchos commits pequeños
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-10 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-10 · Jcanaas |
@@ -65,6 +90,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [`05b03b5`](https://github.com/Jcanaas/TFlix/commit/05b03b5) |
 
 ### 3. Poder arrancar todos los servicios desde el IDE
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-10 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -77,6 +104,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 4. Sustituir los proveedores privados por Torrentio y un buscador propio
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-24 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-24 · Jcanaas |
@@ -87,6 +116,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [`ae1875a`](https://github.com/Jcanaas/TFlix/commit/ae1875a) |
 
 ### 5. Arreglar el error al pulsar «Ver» en una fuente
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-24 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -99,6 +130,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 6. Que el vídeo suene
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-24 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-24 · Jcanaas |
@@ -109,6 +142,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [`83e7373`](https://github.com/Jcanaas/TFlix/commit/83e7373) |
 
 ### 7. Planificar la implementación de todo el backlog de ideas
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-24 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -121,6 +156,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 8. Fila «Porque viste…» y estrenos de la semana (tareas 8 y 9)
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-24 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-24 · Jcanaas |
@@ -131,6 +168,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [`0048a11`](https://github.com/Jcanaas/TFlix/commit/0048a11) |
 
 ### 9. Comprobar que las salas con amigos funcionan en dos navegadores
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Jarvis · 📅 2026-11-24 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -143,6 +182,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 10. Continuar el plan del backlog a partir de la tarea 9
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-24 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-24 · Jcanaas |
@@ -153,6 +194,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [PR #1](https://github.com/Jcanaas/TFlix/pull/1) · [`55b9723`](https://github.com/Jcanaas/TFlix/commit/55b9723) · [`2aa43d1`](https://github.com/Jcanaas/TFlix/commit/2aa43d1) |
 
 ### 11. Roles y moderación con superadmin
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-24 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -165,6 +208,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 12. Rediseñar las salas con estilo Twitch
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-24 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-24 · Jcanaas |
@@ -175,6 +220,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [PR #1](https://github.com/Jcanaas/TFlix/pull/1) · [`1471c8c`](https://github.com/Jcanaas/TFlix/commit/1471c8c) |
 
 ### 13. Avisos instantáneos (toasts) para solicitudes e invitaciones
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-26 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -187,6 +234,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 14. Desplegar TFlix en un servidor Debian 12 con dominio y HTTPS
 
+![Con fallos iniciales](https://img.shields.io/badge/Con%20fallos%20iniciales-F5C542?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-26 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-26 · Jcanaas |
@@ -197,6 +246,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [PR #2](https://github.com/Jcanaas/TFlix/pull/2) · [`b123ec3`](https://github.com/Jcanaas/TFlix/commit/b123ec3) · [`7e86ff0`](https://github.com/Jcanaas/TFlix/commit/7e86ff0) · [`68322da`](https://github.com/Jcanaas/TFlix/commit/68322da) · [`71331e2`](https://github.com/Jcanaas/TFlix/commit/71331e2) |
 
 ### 15. Que el servidor conviva con Caddy y automatizar el acceso
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-26 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -209,6 +260,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 16. Migrar los datos locales al servidor
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-26 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-26 · Jcanaas |
@@ -219,6 +272,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [PR #2](https://github.com/Jcanaas/TFlix/pull/2) · [`16450d9`](https://github.com/Jcanaas/TFlix/commit/16450d9) |
 
 ### 17. Arreglar el botón de quitar de las listas del perfil
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-26 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -231,6 +286,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 18. Mejorar la resolución de los tráilers
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-26 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-26 · Jcanaas |
@@ -241,6 +298,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [`e481d10`](https://github.com/Jcanaas/TFlix/commit/e481d10) · [`959ec84`](https://github.com/Jcanaas/TFlix/commit/959ec84) |
 
 ### 19. Quitar el límite de vídeos simultáneos
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-30 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -253,6 +312,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 20. Generar la documentación y el registro de IA de la entrega
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-30 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-30 · Jcanaas |
@@ -263,6 +324,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | Esta misma entrega |
 
 ### 21. Hacer la aplicación usable en el móvil
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-30 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -275,6 +338,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 22. Pantalla con todos los usuarios de la app
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-30 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-30 · Jcanaas |
@@ -285,6 +350,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [`362798d`](https://github.com/Jcanaas/TFlix/commit/362798d) |
 
 ### 23. Nueva función BSO: buscar bandas sonoras y escuchar sus pistas
+
+![Parcial](https://img.shields.io/badge/Parcial-F5C542?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-30 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -297,6 +364,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 24. Pistas enteras de la BSO con su audio oficial de YouTube
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-30 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-30 · Jcanaas |
@@ -307,6 +376,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Commit / PR | [PR #7](https://github.com/Jcanaas/TFlix/pull/7) |
 
 ### 25. Mejorar la interfaz de la BSO
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-11-30 · Jcanaas
 
 | Campo | Contenido |
 | --- | --- |
@@ -319,6 +390,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 26. Rehacer la BSO buscando primero la obra y verificando cada banda sonora
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) 🤖 Claude Code (a partir de un informe de Jarvis sobre su modo música) · 📅 2026-11-30 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-11-30 · Jcanaas |
@@ -330,6 +403,8 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 
 ### 27. Minuto de cada pista de la banda sonora en la película
 
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-12-04 · Jcanaas
+
 | Campo | Contenido |
 | --- | --- |
 | Data i autor | 2026-12-04 · Jcanaas |
@@ -337,4 +412,90 @@ Registro vivo de los prompts significativos usados durante el proyecto (mínimo 
 | Objectiu | Saber en qué minuto de la película suena cada pista (lo único que quedaba pendiente de la BSO) |
 | Prompt | «Me interesa solo la 11» (sobre la propuesta: minuto de cada pista con aportaciones de usuarios y catálogo propio de bandas sonoras) |
 | Resultat | No existe una fuente pública fiable de ese dato, así que se hizo colaborativo: cualquier usuario propone o corrige el minuto de una pista, otros lo confirman o rechazan con votos y se muestra el más votado. Pedí permiso antes de tocar el esquema; se autorizaron solo las tablas `bso_minutos` y `bso_minuto_votos` (el catálogo propio de bandas sonoras quedó fuera). **Funcionó** en local con tests de permisos, votos, duplicados y borrado; el valor depende de que haya aportaciones. |
-| Commit / PR | [PR #9](https://github.com/Jcanaas/TFlix/pull/9) |
+| Commit / PR | [`5376fc3`](https://github.com/Jcanaas/TFlix/commit/5376fc3) (rama `feat/bso-minutos`, pendiente de subir) |
+
+### 28. Hover de las tarjetas de película con ficha horizontal y tráiler
+
+![Parcial](https://img.shields.io/badge/Parcial-F5C542?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-12-01 · Jcanaas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-12-01 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Que al mantener el ratón sobre una película se abra una ficha como la de Prime Video, con el tráiler silenciado |
+| Prompt | «Quiero cabiar el hover de las tarjetas de inicio, los primeros 7 segundos del hover se queda como esta, despues de los 7 segundos, cambiara a algo asi donde la tarjeta de arriba sera la imagen y pasasdos otros 3 egundos se pondra el trailes muteado ahi» (con una captura de Prime Video) · «Todas las de peliculas» · «solo la parte ded arriba» · «Ni se pone en horizontal ni salen el resto de detalles» · «bajr de 7 a 3s» · «Los controles siguen» · «prefiero la siguiente opcion, busca por ahi a versi alguen tiene una solucion» |
+| Resultat | **Parcial.** El primer intento solo superponía un vídeo sobre el póster y hubo que insistir hasta que se rehízo como ficha horizontal flotante (imagen, tráiler, botones, datos y sinopsis) y los tiempos pasaron a 3 s. YouTube dibuja su propio título, logo y controles dentro de su reproductor y no se pueden ocultar del todo: se probó `controls=0`, un recorte más fuerte, la IFrame Player API (el vídeo solo se ve cuando suena) y, al final, franjas opacas arriba y abajo que tapan el título y el logo. El botón de pausa del centro puede seguir viéndose. |
+| Commit / PR | [`9dd9106`](https://github.com/Jcanaas/TFlix/commit/9dd9106) · [`f303ee8`](https://github.com/Jcanaas/TFlix/commit/f303ee8) · [`2e09dbf`](https://github.com/Jcanaas/TFlix/commit/2e09dbf) · [`9584d8f`](https://github.com/Jcanaas/TFlix/commit/9584d8f) |
+
+### 29. Asistente flotante con NVIDIA NIM
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-12-02 · Jcanaas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-12-02 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Un asistente de chat presente en toda la app, solo con sesión, desactivable en Ajustes y que conozca mi actividad y los estrenos |
+| Prompt | «Este bichillo tiene que estar en toda la pagina y no refrescarse al cambiar de pagina, su utilidad sera comunicarse con toda la app en busca de recomendacioenes seguimiento de peliculas nuevas, las interacciones de mis amigos y tal, se tiene que poder desactivar en ajustes pero solo aparece si el usuario esta logeado» (con el código de un componente de otro sistema de diseño) · «si incorporalo pero cambiale el color al verde la pagina y luego pongo una api de Nvidia NIM» · «Que le pase mas datos incluidos estrenos proximos y no tan proximos» · «QUe sea mas de 2 meses tambien, y que ademas pueda redirigir al usuario a pantallas si asi se considera por ejemploa  aficha de una» · «Usa esa api de prueba» |
+| Resultat | **Funcionó.** No se añadió el sistema de diseño ajeno (necesitaba una dependencia): se adaptó la idea con los componentes y tokens de TFlix. La clave de NVIDIA solo vive en el servidor (`.env`) y el navegador habla con `POST /comunidad/asistente`. El asistente recibe como contexto tu lista, tus reseñas, la actividad de amigos mutuos y los estrenos de cine de los próximos 12 meses con su ID, y puede proponer botones que abren una ficha o Películas sin recargar; el servidor descarta las fichas con IDs que no estén en el contexto. Probado con respuestas simuladas y con la API real. La clave se pegó en el chat y se recomendó revocarla. |
+| Commit / PR | [PR #9](https://github.com/Jcanaas/TFlix/pull/9) · [`e5ba2f2`](https://github.com/Jcanaas/TFlix/commit/e5ba2f2) · [`6bf8c63`](https://github.com/Jcanaas/TFlix/commit/6bf8c63) · [`01d294e`](https://github.com/Jcanaas/TFlix/commit/01d294e) · [`5dfcd91`](https://github.com/Jcanaas/TFlix/commit/5dfcd91) · [`68a6234`](https://github.com/Jcanaas/TFlix/commit/68a6234) |
+
+### 30. El robot sonriente del botón del asistente
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-12-03 · Jcanaas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-12-03 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Que el botón flotante sea el robot animado del componente original, no un icono de chat |
+| Prompt | «No conserva la snaimaciones y el monigote del primer componente que te he pasado» · «Perdon el comp era este» (con el CSS y el código del componente del robot) |
+| Resultat | **Funcionó.** Primero se recuperaron las animaciones de texto del componente equivocado (palabras que aparecen con fundido, brillo al pensar, aviso de error); al aclarar que el «monigote» era el robot del botón, se portó con los colores de TFlix: ojos que siguen al ratón, gesto «^ ^» y pequeño salto al pasar por encima. |
+| Commit / PR | [PR #9](https://github.com/Jcanaas/TFlix/pull/9) · [`f9004e3`](https://github.com/Jcanaas/TFlix/commit/f9004e3) · [`37ca168`](https://github.com/Jcanaas/TFlix/commit/37ca168) |
+
+### 31. El panel del asistente quedaba tapado por el contenido
+
+![Con fallos iniciales](https://img.shields.io/badge/Con%20fallos%20iniciales-F5C542?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-12-03 · Jcanaas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-12-03 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Que el panel del asistente se vea por encima de todo y sea opaco |
+| Prompt | «Hay que subir el z index de esto» (con captura) · «Sigo biendo por encima el siguiendo por ejemplo, ademas deberia tener menos transparencia» · «Nada tio estamos igual mira el resto de zindexs pero no es normal» |
+| Resultat | **Funcionó tras dos intentos fallidos.** Subir el `z-index` del panel dos veces no sirvió. La causa real, descubierta inspeccionando qué elemento quedaba arriba en el navegador: el contenedor del asistente es `position: fixed`, que crea su propio contexto de apilado, y su `z-index` estaba en los hijos. Se movió al contenedor y se hizo el panel opaco. |
+| Commit / PR | [PR #9](https://github.com/Jcanaas/TFlix/pull/9) · [`5d8fe64`](https://github.com/Jcanaas/TFlix/commit/5d8fe64) · [`771bda8`](https://github.com/Jcanaas/TFlix/commit/771bda8) · [`68ee0fc`](https://github.com/Jcanaas/TFlix/commit/68ee0fc) |
+
+### 32. Documentar el proceso con IA y el despliegue
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-12-02 · Jcanaas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-12-02 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Un documento bonito enlazado desde el README que cuente cómo se trabajó con la IA y cómo funciona la subida al servidor |
+| Prompt | «Quiero que en el readme me enlaces otro md con todo el proceso que se ha hecho con la IA para hacer las subidas al VPS y como funciona la subida al servidor y todo eso dejalo bonito con los colores y esteticas de la app» |
+| Resultat | **Funcionó con un límite.** Se creó `docs/07-proceso-ia-y-despliegue.md` con insignias en los colores de la app, el ciclo de trabajo, las fases del despliegue y los errores típicos. Un `.md` de GitHub no admite CSS, así que el estilo se limita a insignias, tablas, emojis y diagramas. |
+| Commit / PR | [`838a097`](https://github.com/Jcanaas/TFlix/commit/838a097) (rama `docs/proceso-ia-despliegue`, pendiente de subir) |
+
+### 33. Revisar la PR de mi compañero y corregirla en una rama aparte
+
+![Funcionó](https://img.shields.io/badge/Funcion%C3%B3-20DF80?style=flat-square&labelColor=141514) ✨ Claude Code · 📅 2026-12-06 · Jcanaas
+
+| Campo | Contenido |
+| --- | --- |
+| Data i autor | 2026-12-06 · Jcanaas |
+| Eina | Claude Code |
+| Objectiu | Revisar la PR #10 de mi compañero (Kolalaa), aprobarla y trabajar en otra rama lo que hubiese que corregir |
+| Prompt | «Por fin mi compañero ha hecho algo revisa el pr y apruebalo si hay que hacerle algo trabajalo en un rama aparte» · «Mueveloa una rama nueva, haz las correcciones que señalas y despues mergea cuando te lo apruebe» · «no hay que añadir tests nuevos ?» |
+| Resultat | **Funcionó.** La PR #10 (volumen del reproductor, sección «¿No sabes qué ver?», animaciones del perfil y script para Mac) se revisó con `comprobar.py` en su rama (en verde), sin conflictos con mis ramas y sin secretos, y se aprobó. En una rama nueva se corrigió: quitar `.vscode/settings.json`, registrar los componentes nuevos en `ui_inventory.json`, eliminar la espera artificial de 1,4 s de las películas aleatorias, hacer que el script de Mac (idéntico al principal) delegue en él y añadir los tests que faltaban (lógica del volumen y de las aleatorias en funciones puras y test del inventario). Pendiente de mi aprobación para fusionar. |
+| Commit / PR | [PR #10](https://github.com/Jcanaas/TFlix/pull/10) (aprobada) · [PR #11](https://github.com/Jcanaas/TFlix/pull/11) · [PR #12](https://github.com/Jcanaas/TFlix/pull/12) · [`fc40756`](https://github.com/Jcanaas/TFlix/commit/fc40756) · [`752a662`](https://github.com/Jcanaas/TFlix/commit/752a662) · [`2d3d47f`](https://github.com/Jcanaas/TFlix/commit/2d3d47f) |
+
+---
+
+<div align="center">
+
+[⬅️ Volver al README](../README.md) · [🤖 Proceso con IA y despliegue](07-proceso-ia-y-despliegue.md) · [🧪 Pruebas](06-proves.md)
+
+</div>
