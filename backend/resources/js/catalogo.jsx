@@ -11,7 +11,7 @@ import Bienvenida from './bienvenida.jsx';
 import { conInstruccion, falloCatalogo, falloReproduccion, mensajeError } from './errores.js';
 import { anioMaximo, generosPeliculas, leerFiltros, leerVistaPeliculas, parametrosPeliculas } from './filtros-catalogo.js';
 import { debeMarcarseVisto, debeMostrarBienvenida, etiquetaLlana, fuentePuedeTardar, guardarBienvenida } from './almacen.js';
-import { elegirAleatorias, leerListasInicio, listasParaInicio, debeSubtitularSolo, subtituloAutomatico, pistaCastellano, desfaseSub, desplazarCues, etiquetaOnline, guardarDesfaseSub, preferenciasSerie, guardarPreferenciaSerie, VELOCIDADES, velocidadGuardada, guardarVelocidad, textoVelocidad, MINIATURA, posicionMiniatura, pistaEquivalente, audioInicial, textoDesfase, alternarLista, audioAConvertir, claveCue, cuesRelativos, etiquetaSubtitulo, parsearVtt, subtituloPorDefecto, ventanasNecesarias, audioIncompatible, claveItem, estadoYoutube, etiquetaFuente, filtrarFuentes, opcionesFiltro, tiempoYoutube, trailerVisible, ventanaSaltar, etiquetaPista, guardarProgreso, mejorFuente, obtenerLista, obtenerProgreso, quitarProgreso, seguirViendo, siguienteEpisodio, textoDuracion, marcaEpisodio, textoProximo, textoVisitas, urlFondo, urlTrailer } from './almacen.js';
+import { ajustarVolumenVideo, alternarSilencioVideo, elegirAleatorias, volumenAudible, leerListasInicio, listasParaInicio, debeSubtitularSolo, subtituloAutomatico, pistaCastellano, desfaseSub, desplazarCues, etiquetaOnline, guardarDesfaseSub, preferenciasSerie, guardarPreferenciaSerie, VELOCIDADES, velocidadGuardada, guardarVelocidad, textoVelocidad, MINIATURA, posicionMiniatura, pistaEquivalente, audioInicial, textoDesfase, alternarLista, audioAConvertir, claveCue, cuesRelativos, etiquetaSubtitulo, parsearVtt, subtituloPorDefecto, ventanasNecesarias, audioIncompatible, claveItem, estadoYoutube, etiquetaFuente, filtrarFuentes, opcionesFiltro, tiempoYoutube, trailerVisible, ventanaSaltar, etiquetaPista, guardarProgreso, mejorFuente, obtenerLista, obtenerProgreso, quitarProgreso, seguirViendo, siguienteEpisodio, textoDuracion, marcaEpisodio, textoProximo, textoVisitas, urlFondo, urlTrailer } from './almacen.js';
 
 const almacen = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
 const AVISO_ALMACEN = 'tflix:almacen';
@@ -142,7 +142,7 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
     const [silenciado, setSilenciado] = useState(false);
     const [volumen, setVolumen] = useState(1);
     const [volumenArrastrando, setVolumenArrastrando] = useState(false);
-    const volumenVisible = silenciado ? 0 : volumen;
+    const volumenVisible = volumenAudible({ volumen, silenciado });
     const volumenSobreRef = useRef(false);
     const [cargadoHasta, setCargadoHasta] = useState(0);
     const [duracionNativa, setDuracionNativa] = useState(null);   // en reproducción directa el navegador sí sabe la duración
@@ -623,19 +623,17 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
     const alternarSilencio = () => {
         const v = videoRef.current;
         if (!v) return;
-        if (v.muted || v.volume === 0) {
-            if (v.volume === 0) v.volume = 1;
-            v.muted = false;
-        } else {
-            v.muted = true;
-        }
+        const nuevo = alternarSilencioVideo({ volumen: v.volume, silenciado: v.muted });
+        v.volume = nuevo.volumen;
+        v.muted = nuevo.silenciado;
     };
     const ajustarVolumen = (valor) => {
         const v = videoRef.current;
         if (!v) return;
-        v.volume = valor;
-        if (valor > 0 && v.muted) v.muted = false;
-        setVolumen(valor);
+        const nuevo = ajustarVolumenVideo({ volumen: v.volume, silenciado: v.muted }, valor);
+        v.volume = nuevo.volumen;
+        v.muted = nuevo.silenciado;
+        setVolumen(nuevo.volumen);
     };
     const mostrarControles = () => {
         setActivo(true);
