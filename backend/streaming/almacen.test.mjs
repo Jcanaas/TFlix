@@ -761,3 +761,19 @@ test('cada tipo de aviso tiene una acción clara en el toast', () => {
     assert.deepEqual(['seguidor', 'resena', 'recomendacion', 'invitacion', 'sala', 'otro'].map(a.etiquetaAccionAviso),
         ['Ver perfil', 'Ver título', 'Ver título', 'Ver invitación', 'Unirme a la sala', 'Abrir']);
 });
+
+test('elegirAleatorias elige hasta cinco, sin duplicados, y prefiere las que no salieron la vez anterior', () => {
+    const items = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, tipo: 'pelicula', titulo: `P${i + 1}` }));
+    const cero = () => 0;
+    const primera = a.elegirAleatorias(items, [], 5, cero);
+    assert.deepEqual(primera.map((x) => x.id), [1, 2, 3, 4, 5]);
+    const segunda = a.elegirAleatorias(items, primera.map(a.claveItem), 5, cero);
+    assert.deepEqual(segunda.map((x) => x.id), [6, 7, 8, 1, 2], 'primero las nuevas y, si faltan, repite las anteriores');
+    assert.equal(new Set(segunda.map(a.claveItem)).size, 5);
+});
+
+test('elegirAleatorias con pocas películas devuelve las que haya y con la lista vacía, ninguna', () => {
+    const dos = [{ id: 1, tipo: 'pelicula' }, { id: 2, tipo: 'pelicula' }];
+    assert.equal(a.elegirAleatorias(dos, [], 5).length, 2);
+    assert.deepEqual(a.elegirAleatorias([], [], 5), []);
+});

@@ -618,3 +618,18 @@ export const agregarToasts = (toasts, nuevos) => {
     return [...actuales, ...sinRepetir].slice(-MAX_TOASTS);
 };
 export const etiquetaAccionAviso = (tipo) => ({ seguidor: 'Ver perfil', resena: 'Ver título', recomendacion: 'Ver título', invitacion: 'Ver invitación', sala: 'Unirme a la sala' }[tipo] ?? 'Abrir');
+
+// Elige hasta «cantidad» películas al azar, prefiriendo las que no salieron la vez anterior («azar» se puede sustituir en las pruebas).
+export function elegirAleatorias(items, anteriores = [], cantidad = 5, azar = Math.random) {
+    const previas = new Set(anteriores);
+    const tomar = (lista, maximo) => {
+        const candidatas = [...lista];
+        const elegidas = [];
+        while (elegidas.length < maximo && candidatas.length) elegidas.push(candidatas.splice(Math.floor(azar() * candidatas.length), 1)[0]);
+        return elegidas;
+    };
+    const total = Math.min(cantidad, items.length);
+    const elegidas = tomar(items.filter((item) => !previas.has(claveItem(item))), total);
+    elegidas.push(...tomar(items.filter((item) => previas.has(claveItem(item))), total - elegidas.length));
+    return elegidas;
+}

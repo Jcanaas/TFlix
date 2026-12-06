@@ -11,7 +11,7 @@ import Bienvenida from './bienvenida.jsx';
 import { conInstruccion, falloCatalogo, falloReproduccion, mensajeError } from './errores.js';
 import { anioMaximo, generosPeliculas, leerFiltros, leerVistaPeliculas, parametrosPeliculas } from './filtros-catalogo.js';
 import { debeMarcarseVisto, debeMostrarBienvenida, etiquetaLlana, fuentePuedeTardar, guardarBienvenida } from './almacen.js';
-import { leerListasInicio, listasParaInicio, debeSubtitularSolo, subtituloAutomatico, pistaCastellano, desfaseSub, desplazarCues, etiquetaOnline, guardarDesfaseSub, preferenciasSerie, guardarPreferenciaSerie, VELOCIDADES, velocidadGuardada, guardarVelocidad, textoVelocidad, MINIATURA, posicionMiniatura, pistaEquivalente, audioInicial, textoDesfase, alternarLista, audioAConvertir, claveCue, cuesRelativos, etiquetaSubtitulo, parsearVtt, subtituloPorDefecto, ventanasNecesarias, audioIncompatible, claveItem, estadoYoutube, etiquetaFuente, filtrarFuentes, opcionesFiltro, tiempoYoutube, trailerVisible, ventanaSaltar, etiquetaPista, guardarProgreso, mejorFuente, obtenerLista, obtenerProgreso, quitarProgreso, seguirViendo, siguienteEpisodio, textoDuracion, marcaEpisodio, textoProximo, textoVisitas, urlFondo, urlTrailer } from './almacen.js';
+import { elegirAleatorias, leerListasInicio, listasParaInicio, debeSubtitularSolo, subtituloAutomatico, pistaCastellano, desfaseSub, desplazarCues, etiquetaOnline, guardarDesfaseSub, preferenciasSerie, guardarPreferenciaSerie, VELOCIDADES, velocidadGuardada, guardarVelocidad, textoVelocidad, MINIATURA, posicionMiniatura, pistaEquivalente, audioInicial, textoDesfase, alternarLista, audioAConvertir, claveCue, cuesRelativos, etiquetaSubtitulo, parsearVtt, subtituloPorDefecto, ventanasNecesarias, audioIncompatible, claveItem, estadoYoutube, etiquetaFuente, filtrarFuentes, opcionesFiltro, tiempoYoutube, trailerVisible, ventanaSaltar, etiquetaPista, guardarProgreso, mejorFuente, obtenerLista, obtenerProgreso, quitarProgreso, seguirViendo, siguienteEpisodio, textoDuracion, marcaEpisodio, textoProximo, textoVisitas, urlFondo, urlTrailer } from './almacen.js';
 
 const almacen = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
 const AVISO_ALMACEN = 'tflix:almacen';
@@ -1322,8 +1322,6 @@ function Inicio({ abrir }) {
     const [extra, setExtra] = useState(null);
     const [conTrailer, setConTrailer] = useState(false);
     const [recomendaciones, setRecomendaciones] = useState([]);
-    const [cargandoRecomendacion, setCargandoRecomendacion] = useState(false);
-    const temporizadorRecomendacion = useRef(null);
     const pistaRecomendaciones = useRef(null);
     const ultimasRecomendaciones = useRef([]);
     const { viendo } = useAlmacen();
@@ -1345,8 +1343,6 @@ function Inicio({ abrir }) {
         return () => { vigente = false; controlador.abort(); };
     }, [intento]);
 
-    useEffect(() => () => clearTimeout(temporizadorRecomendacion.current), []);
-
     const peliculasRecomendables = [...new Map([...(estado.populares ?? []), ...(estado.tendencias ?? [])]
         .filter((item) => item?.tipo === 'pelicula')
         .map((item) => [claveItem(item), item])).values()];
@@ -1355,29 +1351,10 @@ function Inicio({ abrir }) {
         behavior: 'smooth',
     });
     function recomendarAleatoria() {
-        if (cargandoRecomendacion || !peliculasRecomendables.length) return;
-        clearTimeout(temporizadorRecomendacion.current);
-        setRecomendaciones([]);
-        setCargandoRecomendacion(true);
-        temporizadorRecomendacion.current = setTimeout(() => {
-            const anteriores = new Set(ultimasRecomendaciones.current);
-            const nuevas = peliculasRecomendables.filter((item) => !anteriores.has(claveItem(item)));
-            const repetidas = peliculasRecomendables.filter((item) => anteriores.has(claveItem(item)));
-            const cantidad = Math.min(5, peliculasRecomendables.length);
-            const elegir = (items, maximo) => {
-                const candidatas = [...items];
-                const elegidas = [];
-                while (elegidas.length < maximo && candidatas.length) {
-                    elegidas.push(candidatas.splice(Math.floor(Math.random() * candidatas.length), 1)[0]);
-                }
-                return elegidas;
-            };
-            const elegidas = elegir(nuevas, cantidad);
-            elegidas.push(...elegir(repetidas, cantidad - elegidas.length));
-            ultimasRecomendaciones.current = elegidas.map(claveItem);
-            setRecomendaciones(elegidas);
-            setCargandoRecomendacion(false);
-        }, 1400);
+        if (!peliculasRecomendables.length) return;
+        const elegidas = elegirAleatorias(peliculasRecomendables, ultimasRecomendaciones.current);
+        ultimasRecomendaciones.current = elegidas.map(claveItem);
+        setRecomendaciones(elegidas);
     }
 
     // La película que ha designado el superadmin manda; si no hay (o falla), la primera popular con póster y sinopsis.
@@ -1425,16 +1402,11 @@ function Inicio({ abrir }) {
             <section className="fila recomendacion-aleatoria" aria-labelledby="recomendacion-aleatoria-titulo">
                 <h2 id="recomendacion-aleatoria-titulo">¿No sabes qué ver? Clica este botón</h2>
                 <div className="recomendacion-aleatoria-accion">
-                    <button type="button" className="boton boton-secundario" onClick={recomendarAleatoria}
-                        disabled={cargandoRecomendacion || peliculasRecomendables.length === 0}>
-                        {cargandoRecomendacion ? 'Buscando películas…' : 'Elegir películas aleatorias'}
+                    <button type="button" className="boton boton-secundario" onClick={recomendarAleatoria} disabled={peliculasRecomendables.length === 0}>
+                        {recomendaciones.length ? 'Elegir otras películas' : 'Elegir películas aleatorias'}
                     </button>
                 </div>
-                <div className="recomendacion-aleatoria-resultado fila-marco" aria-live="polite" aria-atomic="true" aria-busy={cargandoRecomendacion}>
-                    {cargandoRecomendacion && <div className="recomendacion-aleatoria-cargando" role="status">
-                        <span className="recomendacion-aleatoria-spinner" aria-hidden="true" />
-                        <span className="solo-lectores">Buscando cinco películas recomendadas.</span>
-                    </div>}
+                <div className="recomendacion-aleatoria-resultado fila-marco" aria-live="polite" aria-atomic="true">
                     {recomendaciones.length > 0 && <>
                         <button type="button" className="fila-flecha fila-flecha-izq" aria-label="Desplazar películas recomendadas a la izquierda" onClick={() => moverRecomendaciones(-1)}>‹</button>
                         <ul className="fila-pista recomendacion-aleatoria-pista" ref={pistaRecomendaciones}>

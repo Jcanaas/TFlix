@@ -72,12 +72,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 .fila-pista li { position: relative; flex: 0 0 calc(var(--sp-8) * 5.5); min-width: 0; scroll-snap-align: start; transition: opacity .25s ease, transform .25s ease, flex-basis .3s ease .12s, margin .3s ease .12s; }
 .fila-pista li.saliendo { flex-basis: 0; margin-right: calc(var(--sp-2) * -1); overflow: hidden; opacity: 0; transform: scale(.85); pointer-events: none; }
 .recomendacion-aleatoria-accion { padding: var(--sp-3) calc(var(--sp-8) * 1.5) 0; }
-.recomendacion-aleatoria-accion button:disabled { opacity: .65; cursor: wait; }
+.recomendacion-aleatoria-accion button:disabled { opacity: .65; }
 .recomendacion-aleatoria-resultado { min-height: calc(var(--sp-8) * 9.5); }
-.recomendacion-aleatoria-cargando { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
-.recomendacion-aleatoria-spinner { width: var(--sp-8); height: var(--sp-8); border: solid var(--sp-1) var(--surface-3); border-top-color: var(--accent); border-radius: var(--r-full); animation: recomendacion-gira .8s linear infinite; }
 .recomendacion-aleatoria-pista li { animation: recomendacion-aparece .35s ease both; }
-@keyframes recomendacion-gira { to { transform: rotate(360deg); } }
 @keyframes recomendacion-aparece { from { opacity: 0; transform: translateY(var(--sp-2)); } to { opacity: 1; transform: none; } }
 .tarjeta-quitar { position: absolute; top: var(--sp-2); right: var(--sp-2); z-index: 3; display: grid; place-items: center; width: var(--sp-6); height: var(--sp-6); padding: 0; border: solid thin var(--line); border-radius: var(--r-full); background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--text); cursor: pointer; opacity: 0; transition: opacity .2s, background .2s, color .2s; }
 .tarjeta-quitar .icono { width: var(--sp-3); height: var(--sp-3); }
