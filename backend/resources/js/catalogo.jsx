@@ -12,7 +12,7 @@ import Bienvenida from './bienvenida.jsx';
 import { conInstruccion, falloCatalogo, falloReproduccion, mensajeError } from './errores.js';
 import { anioMaximo, generosPeliculas, leerFiltros, leerVistaPeliculas, parametrosPeliculas } from './filtros-catalogo.js';
 import { debeMarcarseVisto, debeMostrarBienvenida, etiquetaLlana, fuentePuedeTardar, guardarBienvenida } from './almacen.js';
-import { leerListasInicio, listasParaInicio, debeSubtitularSolo, subtituloAutomatico, pistaCastellano, desfaseSub, desplazarCues, etiquetaOnline, guardarDesfaseSub, preferenciasSerie, guardarPreferenciaSerie, VELOCIDADES, velocidadGuardada, guardarVelocidad, textoVelocidad, MINIATURA, posicionMiniatura, pistaEquivalente, audioInicial, textoDesfase, alternarLista, audioAConvertir, claveCue, cuesRelativos, etiquetaSubtitulo, parsearVtt, subtituloPorDefecto, ventanasNecesarias, audioIncompatible, claveItem, estadoYoutube, etiquetaFuente, filtrarFuentes, opcionesFiltro, tiempoYoutube, trailerVisible, ventanaSaltar, etiquetaPista, guardarProgreso, mejorFuente, obtenerLista, obtenerProgreso, quitarProgreso, seguirViendo, siguienteEpisodio, textoDuracion, marcaEpisodio, textoProximo, textoVisitas, urlFondo, urlTrailer } from './almacen.js';
+import { ajustarVolumenVideo, alternarSilencioVideo, elegirAleatorias, volumenAudible, leerListasInicio, listasParaInicio, debeSubtitularSolo, subtituloAutomatico, pistaCastellano, desfaseSub, desplazarCues, etiquetaOnline, guardarDesfaseSub, preferenciasSerie, guardarPreferenciaSerie, VELOCIDADES, velocidadGuardada, guardarVelocidad, textoVelocidad, MINIATURA, posicionMiniatura, pistaEquivalente, audioInicial, textoDesfase, alternarLista, audioAConvertir, claveCue, cuesRelativos, etiquetaSubtitulo, parsearVtt, subtituloPorDefecto, ventanasNecesarias, audioIncompatible, claveItem, estadoYoutube, etiquetaFuente, filtrarFuentes, opcionesFiltro, tiempoYoutube, trailerVisible, ventanaSaltar, etiquetaPista, guardarProgreso, mejorFuente, obtenerLista, obtenerProgreso, quitarProgreso, seguirViendo, siguienteEpisodio, textoDuracion, marcaEpisodio, textoProximo, textoVisitas, urlFondo, urlTrailer } from './almacen.js';
 
 const almacen = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
 const AVISO_ALMACEN = 'tflix:almacen';
@@ -141,6 +141,10 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
     // nativos solo conocen lo ya recibido («0:34 / 0:35»). Aquí la duración sale de ffprobe y la posición del origen medido.
     const [pausado, setPausado] = useState(false);
     const [silenciado, setSilenciado] = useState(false);
+    const [volumen, setVolumen] = useState(1);
+    const [volumenArrastrando, setVolumenArrastrando] = useState(false);
+    const volumenVisible = volumenAudible({ volumen, silenciado });
+    const volumenSobreRef = useRef(false);
     const [cargadoHasta, setCargadoHasta] = useState(0);
     const [duracionNativa, setDuracionNativa] = useState(null);   // en reproducción directa el navegador sí sabe la duración
     const [panel, setPanel] = useState(false);                    // panel «Audio y subtítulos»
@@ -612,18 +616,46 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
             || (video.audioTracks && video.audioTracks.length === 0);
         if (sinPista) pedirConversion(real);
     }
-
     const actualizarCargado = (video) => {
         const fin = video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0;
         setCargadoHasta(origen + fin);
     };
     const alternarPausa = () => { const v = videoRef.current; if (v) Promise.resolve(v.paused ? v.play() : v.pause()).catch(() => {}); };
-    const alternarSilencio = () => { const v = videoRef.current; if (v) v.muted = !v.muted; };
+    const alternarSilencio = () => {
+        const v = videoRef.current;
+        if (!v) return;
+        const nuevo = alternarSilencioVideo({ volumen: v.volume, silenciado: v.muted });
+        v.volume = nuevo.volumen;
+        v.muted = nuevo.silenciado;
+    };
+    const ajustarVolumen = (valor) => {
+        const v = videoRef.current;
+        if (!v) return;
+        const nuevo = ajustarVolumenVideo({ volumen: v.volume, silenciado: v.muted }, valor);
+        v.volume = nuevo.volumen;
+        v.muted = nuevo.silenciado;
+        setVolumen(nuevo.volumen);
+    };
     const mostrarControles = () => {
         setActivo(true);
         clearTimeout(relojControles.current);
-        relojControles.current = setTimeout(() => setActivo(false), 3000);
+        if (!volumenArrastrando) relojControles.current = setTimeout(() => setActivo(false), 3000);
     };
+    useEffect(() => {
+        if (!volumenArrastrando) return undefined;
+        const terminarArrastre = () => {
+            setVolumenArrastrando(false);
+            setActivo(true);
+            clearTimeout(relojControles.current);
+            if (!volumenSobreRef.current) relojControles.current = setTimeout(() => setActivo(false), 3000);
+        };
+        window.addEventListener('pointerup', terminarArrastre);
+        window.addEventListener('pointercancel', terminarArrastre);
+        return () => {
+            window.removeEventListener('pointerup', terminarArrastre);
+            window.removeEventListener('pointercancel', terminarArrastre);
+        };
+    }, [volumenArrastrando]);
     useEffect(() => {
         const alCambiar = () => setEnPantalla(document.fullscreenElement === marcoRef.current && !!marcoRef.current);
         document.addEventListener('fullscreenchange', alCambiar);
@@ -685,7 +717,7 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
                 {estado.videos.map((video) => <option key={video.indice} value={video.indice}>Vídeo {video.indice} · {video.tipo} · {video.tamano} bytes</option>)}
             </select>
         </label>}
-        {videoListo && <div className={`reproductor con-controles-propios${enPantalla ? ' en-pantalla' : ''}${!activo && !pausado && !panel ? ' inactivo' : ''}`} ref={marcoRef} onMouseMove={mostrarControles} onTouchStart={mostrarControles}><video ref={videoRef} autoPlay onClick={() => { if (panel) setPanel(false); else alternarPausa(); }} onDurationChange={(evento) => { if (!compatible && Number.isFinite(evento.currentTarget.duration)) setDuracionNativa(evento.currentTarget.duration); }} src={compatible ? (compatible.listo ? `${rutaVideo}/compatible?inicio=${compatible.base}&audio=${compatible.audio ?? 0}${compatible.sub !== undefined ? `&sub=${compatible.sub}` : ''}` : undefined) : (estado.videoUrl || rutaVideo)} onLoadedMetadata={(evento) => { const v = evento.currentTarget; v.playbackRate = velocidad; if (!compatible && inicio > 0 && v.duration > inicio + 15) v.currentTime = inicio; }} onTimeUpdate={alAvanzar} onProgress={(evento) => { aplicarSaltoPendiente(evento.currentTarget); actualizarCargado(evento.currentTarget); }} onPlay={() => setPausado(false)} onVolumeChange={(evento) => setSilenciado(evento.currentTarget.muted)} onLoadStart={() => setEstadoVideo('esperando')} onWaiting={() => setEstadoVideo('esperando')} onPlaying={() => setEstadoVideo('reproduciendo')} onPause={() => { setEstadoVideo(''); setPausado(true); }} onEnded={alTerminar} onError={(evento) => {
+        {videoListo && <div className={`reproductor con-controles-propios${enPantalla ? ' en-pantalla' : ''}${!activo && !pausado && !panel ? ' inactivo' : ''}`} ref={marcoRef} onMouseMove={mostrarControles} onTouchStart={mostrarControles}><video ref={videoRef} autoPlay onClick={() => { if (panel) setPanel(false); else alternarPausa(); }} onDurationChange={(evento) => { if (!compatible && Number.isFinite(evento.currentTarget.duration)) setDuracionNativa(evento.currentTarget.duration); }} src={compatible ? (compatible.listo ? `${rutaVideo}/compatible?inicio=${compatible.base}&audio=${compatible.audio ?? 0}${compatible.sub !== undefined ? `&sub=${compatible.sub}` : ''}` : undefined) : (estado.videoUrl || rutaVideo)} onLoadedMetadata={(evento) => { const v = evento.currentTarget; v.playbackRate = velocidad; if (!compatible && inicio > 0 && v.duration > inicio + 15) v.currentTime = inicio; }} onTimeUpdate={alAvanzar} onProgress={(evento) => { aplicarSaltoPendiente(evento.currentTarget); actualizarCargado(evento.currentTarget); }} onPlay={() => setPausado(false)} onVolumeChange={(evento) => { setSilenciado(evento.currentTarget.muted || evento.currentTarget.volume === 0); setVolumen(evento.currentTarget.volume); }} onLoadStart={() => setEstadoVideo('esperando')} onWaiting={() => setEstadoVideo('esperando')} onPlaying={() => setEstadoVideo('reproduciendo')} onPause={() => { setEstadoVideo(''); setPausado(true); }} onEnded={alTerminar} onError={(evento) => {
                 if (!compatible) { pedirConversion(tiempoReal(evento.currentTarget)); return; }   // vídeo o audio no decodificable: se convierte
                 setEstadoVideo(''); setEstado((actual) => ({ ...actual, error: compatible ? 'No se pudo convertir el audio de este vídeo. Prueba otra fuente.' : 'No se pudo reproducir este vídeo en el navegador.' })); }}>Tu navegador no permite reproducir vídeo.</video>
             {estadoVideo === 'esperando' && <p className="reproductor-espera" role="status">{compatible && !compatible.listo ? 'Preparando el vídeo convertido…' : 'Esperando datos del torrent…'}</p>}
@@ -735,7 +767,21 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
                 </select>
                 {siguiente && <button type="button" onClick={siguiente.ir} aria-label="Siguiente episodio" title="Siguiente episodio"><Icono nombre="siguiente" /></button>}
                 <button type="button" onClick={() => setPanel((abierto) => !abierto)} aria-label="Audio y subtítulos" aria-expanded={panel} title="Audio y subtítulos (C)" className={subExterno || subElegido !== null || compatible?.sub !== undefined ? 'con-subtitulos' : ''}><Icono nombre="subtitulos" /></button>
-                <button type="button" onClick={alternarSilencio} aria-label={silenciado ? 'Activar el sonido' : 'Silenciar'}><Icono nombre={silenciado ? 'silencio' : 'volumen'} /></button>
+                <div className={`controles-volumen${volumenArrastrando ? ' volumen-arrastrando' : ''}`}
+                    onMouseEnter={() => { volumenSobreRef.current = true; setActivo(true); clearTimeout(relojControles.current); }}
+                    onMouseMove={(evento) => { evento.stopPropagation(); clearTimeout(relojControles.current); }}
+                    onMouseLeave={() => { volumenSobreRef.current = false; if (!volumenArrastrando) mostrarControles(); }}
+                    onFocus={() => { setActivo(true); clearTimeout(relojControles.current); }}
+                    onBlur={(evento) => { if (!evento.currentTarget.contains(evento.relatedTarget)) mostrarControles(); }}>
+                    <span className="controles-volumen-deslizador">
+                        <input type="range" min="0" max="1" step="0.05" value={volumenVisible}
+                            aria-label="Volumen" aria-valuetext={`${Math.round(volumenVisible * 100)} %`}
+                            style={{ '--porcentaje-volumen': `${Math.round(volumenVisible * 100)}%` }}
+                            onChange={(evento) => ajustarVolumen(Number(evento.currentTarget.value))}
+                            onPointerDown={() => setVolumenArrastrando(true)} />
+                    </span>
+                    <button type="button" onClick={alternarSilencio} aria-label={silenciado ? 'Activar el sonido' : 'Silenciar'}><Icono nombre={silenciado ? 'silencio' : 'volumen'} /></button>
+                </div>
                 <button type="button" onClick={alternarPantalla} aria-label={enPantalla ? 'Salir de pantalla completa' : 'Pantalla completa'}><Icono nombre={enPantalla ? 'salirPantalla' : 'pantalla'} /></button>
             </div>
             {ventana && cuenta === null && <div className="siguiente-aviso saltar-aviso">
@@ -1385,6 +1431,9 @@ function Inicio({ abrir }) {
     const [intento, setIntento] = useState(0);
     const [extra, setExtra] = useState(null);
     const [conTrailer, setConTrailer] = useState(false);
+    const [recomendaciones, setRecomendaciones] = useState([]);
+    const pistaRecomendaciones = useRef(null);
+    const ultimasRecomendaciones = useRef([]);
     const { viendo } = useAlmacen();
     const lista = useMiLista();
     const { usuario, vistos, listas } = useCuenta();
@@ -1403,6 +1452,20 @@ function Inicio({ abrir }) {
             .catch((error) => { if (vigente) setEstado({ error: mensajeError(error, 'No se pudo cargar el catálogo.'), sinReintento: error.sinReintento === true }); });
         return () => { vigente = false; controlador.abort(); };
     }, [intento]);
+
+    const peliculasRecomendables = [...new Map([...(estado.populares ?? []), ...(estado.tendencias ?? [])]
+        .filter((item) => item?.tipo === 'pelicula')
+        .map((item) => [claveItem(item), item])).values()];
+    const moverRecomendaciones = (sentido) => pistaRecomendaciones.current?.scrollBy({
+        left: sentido * pistaRecomendaciones.current.clientWidth * 0.85,
+        behavior: 'smooth',
+    });
+    function recomendarAleatoria() {
+        if (!peliculasRecomendables.length) return;
+        const elegidas = elegirAleatorias(peliculasRecomendables, ultimasRecomendaciones.current);
+        ultimasRecomendaciones.current = elegidas.map(claveItem);
+        setRecomendaciones(elegidas);
+    }
 
     // La película que ha designado el superadmin manda; si no hay (o falla), la primera popular con póster y sinopsis.
     const destacada = estado.fijada || estado.populares?.find((item) => urlPoster(item.poster) && typeof item.sinopsis === 'string' && item.sinopsis.trim()) || estado.populares?.[0];
@@ -1446,6 +1509,24 @@ function Inicio({ abrir }) {
             {tienePeliculasVistas && <FilasPorqueViste key={usuario.id} abrir={abrir} />}
             {estado.tendencias.length > 0 && <Fila titulo="Tendencias ahora" items={estado.tendencias} vista="tendencias" abrir={abrir} />}
             {estado.populares.length > 0 && <Fila titulo="Películas populares" items={estado.populares} vista="populares" abrir={abrir} />}
+            <section className="fila recomendacion-aleatoria" aria-labelledby="recomendacion-aleatoria-titulo">
+                <h2 id="recomendacion-aleatoria-titulo">¿No sabes qué ver? Clica este botón</h2>
+                <div className="recomendacion-aleatoria-accion">
+                    <button type="button" className="boton boton-secundario" onClick={recomendarAleatoria} disabled={peliculasRecomendables.length === 0}>
+                        {recomendaciones.length ? 'Elegir otras películas' : 'Elegir películas aleatorias'}
+                    </button>
+                </div>
+                <div className="recomendacion-aleatoria-resultado fila-marco" aria-live="polite" aria-atomic="true">
+                    {recomendaciones.length > 0 && <>
+                        <button type="button" className="fila-flecha fila-flecha-izq" aria-label="Desplazar películas recomendadas a la izquierda" onClick={() => moverRecomendaciones(-1)}>‹</button>
+                        <ul className="fila-pista recomendacion-aleatoria-pista" ref={pistaRecomendaciones}>
+                            {recomendaciones.map((item) => <li key={claveItem(item)}><Tarjeta item={item} vista="inicio" abrir={abrir} /></li>)}
+                        </ul>
+                        <button type="button" className="fila-flecha fila-flecha-der" aria-label="Desplazar películas recomendadas a la derecha" onClick={() => moverRecomendaciones(1)}>›</button>
+                        <span className="solo-lectores">Películas recomendadas: {recomendaciones.map((item) => item.titulo).join(', ')}.</span>
+                    </>}
+                </div>
+            </section>
             {filasRemotas.map(([titulo, ruta]) => <FilaRemota key={ruta} titulo={titulo} ruta={ruta} abrir={abrir} />)}
         </div>
     </div>;

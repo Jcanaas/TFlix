@@ -623,3 +623,29 @@ export const etiquetaAccionAviso = (tipo) => ({ seguidor: 'Ver perfil', resena: 
 const ASISTENTE = 'tflix.asistente';
 export const asistenteActivado = (almacen) => { try { return almacen.getItem(ASISTENTE) !== 'no'; } catch { return true; } };
 export const guardarAsistenteActivado = (almacen, activado) => { try { almacen.setItem(ASISTENTE, activado ? 'si' : 'no'); window.dispatchEvent(new Event('tflix-asistente')); } catch { /* sin almacenamiento: vale solo esta vez */ } };
+
+// Elige hasta «cantidad» películas al azar, prefiriendo las que no salieron la vez anterior («azar» se puede sustituir en las pruebas).
+export function elegirAleatorias(items, anteriores = [], cantidad = 5, azar = Math.random) {
+    const previas = new Set(anteriores);
+    const tomar = (lista, maximo) => {
+        const candidatas = [...lista];
+        const elegidas = [];
+        while (elegidas.length < maximo && candidatas.length) elegidas.push(candidatas.splice(Math.floor(azar() * candidatas.length), 1)[0]);
+        return elegidas;
+    };
+    const total = Math.min(cantidad, items.length);
+    const elegidas = tomar(items.filter((item) => !previas.has(claveItem(item))), total);
+    elegidas.push(...tomar(items.filter((item) => previas.has(claveItem(item))), total - elegidas.length));
+    return elegidas;
+}
+
+// Volumen del reproductor como estado puro { volumen: 0..1, silenciado }: el componente solo lo aplica al elemento de vídeo.
+export const volumenAudible = (estado) => (estado.silenciado ? 0 : estado.volumen);
+export function alternarSilencioVideo(estado) {
+    if (estado.silenciado || estado.volumen === 0) return { volumen: estado.volumen === 0 ? 1 : estado.volumen, silenciado: false };
+    return { ...estado, silenciado: true };
+}
+export function ajustarVolumenVideo(estado, valor) {
+    const volumen = Math.min(1, Math.max(0, Number.isFinite(valor) ? valor : estado.volumen));
+    return { volumen, silenciado: volumen > 0 ? false : estado.silenciado };
+}

@@ -108,7 +108,7 @@
     {
       "nombre": "Controles del reproductor",
       "archivo": "backend/resources/js/catalogo.jsx",
-      "descripcion": "Barra propia (reproducir, tiempo real/total, posición con lo cargado, siguiente episodio, audio y subtítulos, silencio, pantalla completa); en pantalla completa se superpone y se oculta sola"
+      "descripcion": "Barra propia (reproducir, tiempo real/total, posición con lo cargado, siguiente episodio, audio y subtítulos, silencio con volumen vertical al pasar el ratón o enfocar con teclado, pantalla completa); en pantalla completa se superpone y se oculta sola"
     },
     {
       "nombre": "Panel Audio y subtítulos",
@@ -154,6 +154,16 @@
       "nombre": "Marca de visto",
       "archivo": "backend/resources/js/catalogo.jsx",
       "descripcion": "Check verde en la tarjeta de lo ya visto y botón en la ficha (película o episodio)"
+    },
+    {
+      "nombre": "Recomendación aleatoria",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Sección «¿No sabes qué ver?» del inicio: un botón que elige cinco películas al azar entre tendencias y populares, sin repetir las de la vez anterior, con indicador de carga y flechas para desplazarse"
+    },
+    {
+      "nombre": "Control de volumen",
+      "archivo": "backend/resources/js/catalogo.jsx",
+      "descripcion": "Deslizador vertical de volumen del reproductor: aparece al pasar el ratón o enfocar con teclado, se mantiene visible mientras se arrastra y convive con el botón de silencio"
     }
   ]
 }
