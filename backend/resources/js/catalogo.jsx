@@ -141,6 +141,9 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
     const [pausado, setPausado] = useState(false);
     const [silenciado, setSilenciado] = useState(false);
     const [volumen, setVolumen] = useState(1);
+    const [volumenArrastrando, setVolumenArrastrando] = useState(false);
+    const volumenVisible = silenciado ? 0 : volumen;
+    const volumenSobreRef = useRef(false);
     const [cargadoHasta, setCargadoHasta] = useState(0);
     const [duracionNativa, setDuracionNativa] = useState(null);   // en reproducción directa el navegador sí sabe la duración
     const [panel, setPanel] = useState(false);                    // panel «Audio y subtítulos»
@@ -612,7 +615,6 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
             || (video.audioTracks && video.audioTracks.length === 0);
         if (sinPista) pedirConversion(real);
     }
-
     const actualizarCargado = (video) => {
         const fin = video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0;
         setCargadoHasta(origen + fin);
@@ -628,17 +630,33 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
             v.muted = true;
         }
     };
-    const cambiarVolumen = (evento) => {
+    const ajustarVolumen = (valor) => {
         const v = videoRef.current;
         if (!v) return;
-        v.volume = Number(evento.target.value);
-        if (v.volume > 0 && v.muted) v.muted = false;
+        v.volume = valor;
+        if (valor > 0 && v.muted) v.muted = false;
+        setVolumen(valor);
     };
     const mostrarControles = () => {
         setActivo(true);
         clearTimeout(relojControles.current);
-        relojControles.current = setTimeout(() => setActivo(false), 3000);
+        if (!volumenArrastrando) relojControles.current = setTimeout(() => setActivo(false), 3000);
     };
+    useEffect(() => {
+        if (!volumenArrastrando) return undefined;
+        const terminarArrastre = () => {
+            setVolumenArrastrando(false);
+            setActivo(true);
+            clearTimeout(relojControles.current);
+            if (!volumenSobreRef.current) relojControles.current = setTimeout(() => setActivo(false), 3000);
+        };
+        window.addEventListener('pointerup', terminarArrastre);
+        window.addEventListener('pointercancel', terminarArrastre);
+        return () => {
+            window.removeEventListener('pointerup', terminarArrastre);
+            window.removeEventListener('pointercancel', terminarArrastre);
+        };
+    }, [volumenArrastrando]);
     useEffect(() => {
         const alCambiar = () => setEnPantalla(document.fullscreenElement === marcoRef.current && !!marcoRef.current);
         document.addEventListener('fullscreenchange', alCambiar);
@@ -750,12 +768,19 @@ function Reproduccion({ referencia, item, temporada, episodio, inicio = 0, sigui
                 </select>
                 {siguiente && <button type="button" onClick={siguiente.ir} aria-label="Siguiente episodio" title="Siguiente episodio"><Icono nombre="siguiente" /></button>}
                 <button type="button" onClick={() => setPanel((abierto) => !abierto)} aria-label="Audio y subtítulos" aria-expanded={panel} title="Audio y subtítulos (C)" className={subExterno || subElegido !== null || compatible?.sub !== undefined ? 'con-subtitulos' : ''}><Icono nombre="subtitulos" /></button>
-                <div className="control-volumen">
-                    <div className="control-volumen-panel">
-                        <input type="range" min="0" max="1" step="0.01" value={volumen} onChange={cambiarVolumen} aria-label="Volumen"
-                            aria-valuetext={`${Math.round(volumen * 100)} %`} />
-                        <output>{Math.round(volumen * 100)} %</output>
-                    </div>
+                <div className={`controles-volumen${volumenArrastrando ? ' volumen-arrastrando' : ''}`}
+                    onMouseEnter={() => { volumenSobreRef.current = true; setActivo(true); clearTimeout(relojControles.current); }}
+                    onMouseMove={(evento) => { evento.stopPropagation(); clearTimeout(relojControles.current); }}
+                    onMouseLeave={() => { volumenSobreRef.current = false; if (!volumenArrastrando) mostrarControles(); }}
+                    onFocus={() => { setActivo(true); clearTimeout(relojControles.current); }}
+                    onBlur={(evento) => { if (!evento.currentTarget.contains(evento.relatedTarget)) mostrarControles(); }}>
+                    <span className="controles-volumen-deslizador">
+                        <input type="range" min="0" max="1" step="0.05" value={volumenVisible}
+                            aria-label="Volumen" aria-valuetext={`${Math.round(volumenVisible * 100)} %`}
+                            style={{ '--porcentaje-volumen': `${Math.round(volumenVisible * 100)}%` }}
+                            onChange={(evento) => ajustarVolumen(Number(evento.currentTarget.value))}
+                            onPointerDown={() => setVolumenArrastrando(true)} />
+                    </span>
                     <button type="button" onClick={alternarSilencio} aria-label={silenciado ? 'Activar el sonido' : 'Silenciar'}><Icono nombre={silenciado ? 'silencio' : 'volumen'} /></button>
                 </div>
                 <button type="button" onClick={alternarPantalla} aria-label={enPantalla ? 'Salir de pantalla completa' : 'Pantalla completa'}><Icono nombre={enPantalla ? 'salirPantalla' : 'pantalla'} /></button>
@@ -1296,6 +1321,11 @@ function Inicio({ abrir }) {
     const [intento, setIntento] = useState(0);
     const [extra, setExtra] = useState(null);
     const [conTrailer, setConTrailer] = useState(false);
+    const [recomendaciones, setRecomendaciones] = useState([]);
+    const [cargandoRecomendacion, setCargandoRecomendacion] = useState(false);
+    const temporizadorRecomendacion = useRef(null);
+    const pistaRecomendaciones = useRef(null);
+    const ultimasRecomendaciones = useRef([]);
     const { viendo } = useAlmacen();
     const lista = useMiLista();
     const { usuario, vistos, listas } = useCuenta();
@@ -1314,6 +1344,41 @@ function Inicio({ abrir }) {
             .catch((error) => { if (vigente) setEstado({ error: mensajeError(error, 'No se pudo cargar el catálogo.'), sinReintento: error.sinReintento === true }); });
         return () => { vigente = false; controlador.abort(); };
     }, [intento]);
+
+    useEffect(() => () => clearTimeout(temporizadorRecomendacion.current), []);
+
+    const peliculasRecomendables = [...new Map([...(estado.populares ?? []), ...(estado.tendencias ?? [])]
+        .filter((item) => item?.tipo === 'pelicula')
+        .map((item) => [claveItem(item), item])).values()];
+    const moverRecomendaciones = (sentido) => pistaRecomendaciones.current?.scrollBy({
+        left: sentido * pistaRecomendaciones.current.clientWidth * 0.85,
+        behavior: 'smooth',
+    });
+    function recomendarAleatoria() {
+        if (cargandoRecomendacion || !peliculasRecomendables.length) return;
+        clearTimeout(temporizadorRecomendacion.current);
+        setRecomendaciones([]);
+        setCargandoRecomendacion(true);
+        temporizadorRecomendacion.current = setTimeout(() => {
+            const anteriores = new Set(ultimasRecomendaciones.current);
+            const nuevas = peliculasRecomendables.filter((item) => !anteriores.has(claveItem(item)));
+            const repetidas = peliculasRecomendables.filter((item) => anteriores.has(claveItem(item)));
+            const cantidad = Math.min(5, peliculasRecomendables.length);
+            const elegir = (items, maximo) => {
+                const candidatas = [...items];
+                const elegidas = [];
+                while (elegidas.length < maximo && candidatas.length) {
+                    elegidas.push(candidatas.splice(Math.floor(Math.random() * candidatas.length), 1)[0]);
+                }
+                return elegidas;
+            };
+            const elegidas = elegir(nuevas, cantidad);
+            elegidas.push(...elegir(repetidas, cantidad - elegidas.length));
+            ultimasRecomendaciones.current = elegidas.map(claveItem);
+            setRecomendaciones(elegidas);
+            setCargandoRecomendacion(false);
+        }, 1400);
+    }
 
     // La película que ha designado el superadmin manda; si no hay (o falla), la primera popular con póster y sinopsis.
     const destacada = estado.fijada || estado.populares?.find((item) => urlPoster(item.poster) && typeof item.sinopsis === 'string' && item.sinopsis.trim()) || estado.populares?.[0];
@@ -1357,6 +1422,29 @@ function Inicio({ abrir }) {
             {tienePeliculasVistas && <FilasPorqueViste key={usuario.id} abrir={abrir} />}
             {estado.tendencias.length > 0 && <Fila titulo="Tendencias ahora" items={estado.tendencias} vista="tendencias" abrir={abrir} />}
             {estado.populares.length > 0 && <Fila titulo="Películas populares" items={estado.populares} vista="populares" abrir={abrir} />}
+            <section className="fila recomendacion-aleatoria" aria-labelledby="recomendacion-aleatoria-titulo">
+                <h2 id="recomendacion-aleatoria-titulo">¿No sabes qué ver? Clica este botón</h2>
+                <div className="recomendacion-aleatoria-accion">
+                    <button type="button" className="boton boton-secundario" onClick={recomendarAleatoria}
+                        disabled={cargandoRecomendacion || peliculasRecomendables.length === 0}>
+                        {cargandoRecomendacion ? 'Buscando películas…' : 'Elegir películas aleatorias'}
+                    </button>
+                </div>
+                <div className="recomendacion-aleatoria-resultado fila-marco" aria-live="polite" aria-atomic="true" aria-busy={cargandoRecomendacion}>
+                    {cargandoRecomendacion && <div className="recomendacion-aleatoria-cargando" role="status">
+                        <span className="recomendacion-aleatoria-spinner" aria-hidden="true" />
+                        <span className="solo-lectores">Buscando cinco películas recomendadas.</span>
+                    </div>}
+                    {recomendaciones.length > 0 && <>
+                        <button type="button" className="fila-flecha fila-flecha-izq" aria-label="Desplazar películas recomendadas a la izquierda" onClick={() => moverRecomendaciones(-1)}>‹</button>
+                        <ul className="fila-pista recomendacion-aleatoria-pista" ref={pistaRecomendaciones}>
+                            {recomendaciones.map((item) => <li key={claveItem(item)}><Tarjeta item={item} vista="inicio" abrir={abrir} /></li>)}
+                        </ul>
+                        <button type="button" className="fila-flecha fila-flecha-der" aria-label="Desplazar películas recomendadas a la derecha" onClick={() => moverRecomendaciones(1)}>›</button>
+                        <span className="solo-lectores">Películas recomendadas: {recomendaciones.map((item) => item.titulo).join(', ')}.</span>
+                    </>}
+                </div>
+            </section>
             {filasRemotas.map(([titulo, ruta]) => <FilaRemota key={ruta} titulo={titulo} ruta={ruta} abrir={abrir} />)}
         </div>
     </div>;
