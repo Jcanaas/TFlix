@@ -80,6 +80,7 @@ Guía completa en [`docs/04-installacio.md`](docs/04-installacio.md). Comprobar 
 | [`docs/registre-ia.md`](docs/registre-ia.md) | Registro de prompts de IA |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiones v0.1 y v1.0 |
 | [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) | Despliegue en servidor con HTTPS y migración de datos |
+| [`docs/07-proceso-ia-y-despliegue.md`](docs/07-proceso-ia-y-despliegue.md) | Cómo se trabajó con la IA y cómo llega el código al servidor |
 
 ## Aviso legal
 
