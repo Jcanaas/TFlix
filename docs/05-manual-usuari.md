@@ -53,9 +53,11 @@ La pestaña **BSO** del menú encuentra la banda sonora de una película o serie
 
    ![Álbum de una banda sonora](capturas/12-bso-album-escritorio.png)
 
+**Minuto de la película.** Cuando abres un álbum desde su película, cada pista muestra debajo en qué minuto suena («En la película: 52:05»). Si nadie lo ha indicado, pone «Aún no se sabe». Con sesión iniciada puedes **proponer** o **corregir** tu minuto (escríbelo como 52:05, 1:02:05 o solo los minutos), **confirmar** (▲) o **rechazar** (▼) el de otra persona, y **quitar** el tuyo. Se muestra el minuto con más votos.
+
 Si una pista no tiene audio oficial en YouTube, suena solo el **fragmento de 30 s** de Apple Music y la propia pista lo indica. Si una fuente no responde, TFlix te avisa en lugar de decir que no hay resultados.
 
-> **Límites:** la primera vez que suena una pista tarda un momento en buscar su audio oficial; la verificación es automática (no una lista revisada a mano), y TFlix aún no indica en qué minuto de la película aparece cada pista.
+> **Límites:** la primera vez que suena una pista tarda un momento en buscar su audio oficial; la verificación es automática (no una lista revisada a mano), y el minuto de cada pista depende de lo que hayan propuesto otros usuarios.
 
 ### Controles del reproductor
 

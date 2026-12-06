@@ -1,11 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icono } from './iconos.jsx';
+import { useCuenta } from './comunidad.jsx';
 import { urlPosterPequeno } from './almacen.js';
 
 // Pestaña «BSO»: busca la banda sonora de una película y reproduce cada pista ENTERA con su audio oficial de YouTube
 // (se acepta solo el vídeo cuyo título y duración coinciden con la pista del álbum). Si no hay audio oficial, suena el fragmento de 30 s de Apple Music.
 const minutos = (ms) => (Number.isFinite(ms) ? `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}` : '');
 const segundos = (s) => minutos(s * 1000);
+// Minuto de la película: «52:05», «1:02:05» o solo minutos («52») → segundos; null si no es válido.
+function leerTiempo(texto) {
+    const partes = texto.trim().split(':');
+    if (partes.length > 3 || partes.some((p) => !/^\d{1,3}$/.test(p))) return null;
+    const n = partes.map(Number);
+    if (n.length > 1 && n.slice(1).some((x) => x > 59)) return null;
+    const segundos = n.length === 1 ? n[0] * 60 : n.length === 2 ? n[0] * 60 + n[1] : n[0] * 3600 + n[1] * 60 + n[2];
+    return segundos <= 21600 ? segundos : null;
+}
+const verTiempo = (segundos) => { const h = Math.floor(segundos / 3600), m = Math.floor((segundos % 3600) / 60), s = segundos % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`; };
 const SUGERENCIAS = ['Dune', 'Interstellar', 'Gladiator', 'El señor de los anillos', 'Inception', 'Star Wars'];
 
 async function pedir(ruta) {
@@ -46,7 +57,35 @@ function TarjetaAlbum({ a, abrir }) {
     </button>;
 }
 
+// Minuto de la película en el que suena la pista: el más votado, con votos de confirmación y formulario para proponerlo o corregirlo.
+function MinutoPelicula({ pista, propuestas, usuario, esAdmin, abierto, error, texto, alTexto, alAbrir, alGuardar, alVotar, alBorrar }) {
+    const mejor = propuestas[0];
+    const mia = propuestas.find((x) => x.es_mio);
+    return <div className="bso-minuto">
+        {mejor ? <span className="bso-minuto-valor"><Icono nombre="reproducir" /> En la película: <strong>{verTiempo(mejor.segundos)}</strong>{mejor.puntos > 1 ? <small> · {mejor.puntos} puntos</small> : <small> · propuesto por {mejor.autor}</small>}</span>
+            : <span className="bso-minuto-vacio">Aún no se sabe en qué minuto suena.</span>}
+        {mejor && usuario && !mejor.es_mio && <span className="bso-votos">
+            <button type="button" className="bso-voto" aria-pressed={mejor.mi_voto === 1} aria-label={`Confirmo que ${pista} suena en el minuto ${verTiempo(mejor.segundos)}`} onClick={() => alVotar(mejor.id, 1, mejor.mi_voto)}>▲</button>
+            <button type="button" className="bso-voto" aria-pressed={mejor.mi_voto === -1} aria-label={`No es el minuto ${verTiempo(mejor.segundos)}`} onClick={() => alVotar(mejor.id, -1, mejor.mi_voto)}>▼</button>
+        </span>}
+        {mejor && (mejor.es_mio || esAdmin) && <button type="button" className="bso-minuto-enlace" onClick={() => alBorrar(mejor.id)}>Quitar</button>}
+        {usuario ? <button type="button" className="bso-minuto-enlace" aria-expanded={abierto} onClick={alAbrir}>{mia ? 'Corregir mi minuto' : 'Proponer minuto'}</button>
+            : <span className="bso-minuto-vacio">Inicia sesión para proponer el minuto.</span>}
+        {abierto && <form className="bso-minuto-form" onSubmit={alGuardar}>
+            <label htmlFor={`min-${pista}`} className="solo-lectores">Minuto de la película en el que suena {pista}</label>
+            <input id={`min-${pista}`} type="text" inputMode="numeric" placeholder="52:05" value={texto} maxLength={8} onChange={(e) => alTexto(e.target.value)} />
+            <button type="submit" className="boton boton-principal" disabled={!texto.trim()}>Guardar</button>
+        </form>}
+        {error && <p className="bso-minuto-error" role="alert">{error}</p>}
+    </div>;
+}
+
 export default function Bso({ consultaInicial = '', obraInicial = null }) {
+    const { usuario, solicitar } = useCuenta();
+    const [propuestasMinuto, setPropuestasMinuto] = useState({});         // pista → propuestas del minuto de la película
+    const [proponiendo, setProponiendo] = useState(-1);   // pista que tiene abierto el formulario
+    const [textoMinuto, setTextoMinuto] = useState('');
+    const [errorMinuto, setErrorMinuto] = useState('');
     const [texto, setTexto] = useState(consultaInicial);
     const [resultados, setResultados] = useState(null);   // { obras, albumes, aviso }: null mientras no se ha buscado
     const [obra, setObra] = useState(null);                // { obra, albumes }: la película o serie elegida y sus álbumes
@@ -103,7 +142,27 @@ export default function Bso({ consultaInicial = '', obraInicial = null }) {
 
     async function abrirAlbum(id) {
         setCargando(true); setError(''); parar(); resueltas.current = new Map();
-        try { setAbierto({ ...(await pedir(`/catalogo/bso/${id}`)), origen: obra ? 'obra' : 'resultados' }); } catch (fallo) { setError(fallo.message); } finally { setCargando(false); }
+        try {
+            setPropuestasMinuto({}); setProponiendo(-1);
+            const datos = await pedir(`/catalogo/bso/${id}`);
+            setAbierto({ ...datos, origen: obra ? 'obra' : 'resultados' });
+            if (obra) cargarMinutos(id);
+        } catch (fallo) { setError(fallo.message); } finally { setCargando(false); }
+    }
+
+    const claveObra = () => `tmdb-${obra.obra.tipo}-${obra.obra.id}`;
+    async function cargarMinutos(albumId) {
+        try { setPropuestasMinuto((await pedir(`/comunidad/bso/minutos?obra=${claveObra()}&album=${albumId}`)).minutos); } catch { /* sin minutos: el resto de la pantalla sigue igual */ }
+    }
+    async function accionMinuto(accion) {
+        setErrorMinuto('');
+        try { await accion(); await cargarMinutos(abierto.album.id); } catch (fallo) { setErrorMinuto(fallo.message); }
+    }
+    function guardarMinuto(evento, pista) {
+        evento.preventDefault();
+        const segundos = leerTiempo(textoMinuto);
+        if (segundos === null) { setErrorMinuto('Escribe el minuto como 52:05, 1:02:05 o solo los minutos (52).'); return; }
+        accionMinuto(async () => { await solicitar('/bso/minutos', 'POST', { obra: claveObra(), album: abierto.album.id, pista, segundos }); setProponiendo(-1); setTextoMinuto(''); });
     }
 
     function atras() {
@@ -330,6 +389,11 @@ export default function Bso({ consultaInicial = '', obraInicial = null }) {
                             <small>{preparando === i ? 'Buscando el audio oficial…' : i === actual && modo === 'fragmento' ? 'Solo fragmento de 30 s' : p.artista && p.artista !== abierto.album.artista ? p.artista : ''}</small></span>
                         <span className="bso-duracion">{minutos(p.duracion_ms)}</span>
                     </button>
+                    {abierto.origen === 'obra' && <MinutoPelicula pista={p.nombre} propuestas={propuestasMinuto[p.nombre] ?? []} usuario={usuario} esAdmin={usuario?.puede_administrar}
+                        abierto={proponiendo === i} error={proponiendo === i ? errorMinuto : ''} texto={textoMinuto} alTexto={setTextoMinuto}
+                        alAbrir={() => { setErrorMinuto(''); setTextoMinuto(''); setProponiendo(proponiendo === i ? -1 : i); }} alGuardar={(e) => guardarMinuto(e, p.nombre)}
+                        alVotar={(id, valor, actual) => accionMinuto(() => (actual === valor ? solicitar(`/bso/minutos/${id}/voto`, 'DELETE') : solicitar(`/bso/minutos/${id}/voto`, 'PUT', { valor })))}
+                        alBorrar={(id) => accionMinuto(() => solicitar(`/bso/minutos/${id}`, 'DELETE'))} />}
                 </li>)}</ol>
             </div>
             <p className="bso-creditos">Audio oficial de YouTube; si una pista no lo tiene, un fragmento de 30 s de Apple Music (iTunes). Datos de las pistas: Apple Music.</p>

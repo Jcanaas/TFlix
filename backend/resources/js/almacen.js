@@ -619,6 +619,11 @@ export const agregarToasts = (toasts, nuevos) => {
 };
 export const etiquetaAccionAviso = (tipo) => ({ seguidor: 'Ver perfil', resena: 'Ver título', recomendacion: 'Ver título', invitacion: 'Ver invitación', sala: 'Unirme a la sala' }[tipo] ?? 'Abrir');
 
+// Asistente: se puede desactivar desde Ajustes. Vive en el navegador (no hace falta tocar la base de datos).
+const ASISTENTE = 'tflix.asistente';
+export const asistenteActivado = (almacen) => { try { return almacen.getItem(ASISTENTE) !== 'no'; } catch { return true; } };
+export const guardarAsistenteActivado = (almacen, activado) => { try { almacen.setItem(ASISTENTE, activado ? 'si' : 'no'); window.dispatchEvent(new Event('tflix-asistente')); } catch { /* sin almacenamiento: vale solo esta vez */ } };
+
 // Elige hasta «cantidad» películas al azar, prefiriendo las que no salieron la vez anterior («azar» se puede sustituir en las pruebas).
 export function elegirAleatorias(items, anteriores = [], cantidad = 5, azar = Math.random) {
     const previas = new Set(anteriores);
