@@ -12,7 +12,7 @@ return [
     'nim' => [
         'key' => env('NVIDIA_NIM_API_KEY'),
         'url' => env('NVIDIA_NIM_URL', 'https://integrate.api.nvidia.com/v1'),
-        'modelo' => env('NVIDIA_NIM_MODELO', 'meta/llama-3.1-8b-instruct'),
+        'modelo' => env('NVIDIA_NIM_MODELO', 'nvidia/nemotron-3-ultra-550b-a55b'),
     ],
 
     'superadmin_email' => env('TFLIX_SUPERADMIN_EMAIL', ''),
